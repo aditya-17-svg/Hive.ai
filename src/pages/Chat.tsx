@@ -68,6 +68,8 @@ import {
   getSavedUserLanguage,
   resolveLanguage,
 } from "@/lib/i18n";
+import ChatMessageCard from "@/components/hive/ChatMessageCard";
+import { askHive, ChatTurn } from "@/lib/hiveEngine";
 
 const STARTERS = [
   { label: "Brainstorm an idea", icon: Lightbulb, prompt: "Help me brainstorm an idea for " },
