@@ -69,13 +69,6 @@ import {
   resolveLanguage,
 } from "@/lib/i18n";
 
-const PINNED = ["Writing studio", "Research notebook"];
-const RECENT = [
-  "Draft a project brief",
-  "Notes from the workshop",
-  "Compare onboarding ideas",
-  "Outline a newsletter",
-];
 const STARTERS = [
   { label: "Brainstorm an idea", icon: Lightbulb, prompt: "Help me brainstorm an idea for " },
   { label: "Draft something", icon: Pencil, prompt: "Help me draft " },
@@ -107,6 +100,16 @@ const ZAG = `${ZIG} ml-[calc(var(--hex)*0.75_+_6px)]`;
 
 type View = "search" | "account" | null;
 
+function loadUserList(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 const Chat = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -116,6 +119,10 @@ const Chat = () => {
   const [webSearch, setWebSearch] = useState(true);
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  // Per-user pinned items & recent chats — always empty for new accounts
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [recentChats, setRecentChats] = useState<string[]>([]);
 
   const [languageModalOpen, setLanguageModalOpen] = useState(false);
   const [languageInput, setLanguageInput] = useState("");
@@ -138,6 +145,17 @@ const Chat = () => {
       else next.delete("view");
       return next;
     });
+
+  // Load this specific account's pinned & recent chats (starts empty for every new account)
+  useEffect(() => {
+    if (!user?.id) {
+      setPinned([]);
+      setRecentChats([]);
+      return;
+    }
+    setPinned(loadUserList(`hive_pinned_${user.id}`));
+    setRecentChats(loadUserList(`hive_recent_${user.id}`));
+  }, [user?.id]);
 
   // Sync this user's saved personal theme & language on login
   useEffect(() => {
@@ -223,8 +241,8 @@ const Chat = () => {
     );
 
   const matches = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase());
-  const foundProjects = PINNED.filter(matches);
-  const foundChats = RECENT.filter(matches);
+  const foundProjects = pinned.filter(matches);
+  const foundChats = recentChats.filter(matches);
 
   const closeOnPhone = () => {
     if (window.innerWidth < 1024) setMenuOpen(false);
@@ -239,7 +257,23 @@ const Chat = () => {
 
   const send = (e: FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    const trimmed = message.trim();
+    if (!trimmed) return;
+
+    // Save to this signed-in user's personal Recent Chats list
+    if (user?.id) {
+      const title = trimmed.length > 36 ? `${trimmed.slice(0, 36)}…` : trimmed;
+      setRecentChats((prev) => {
+        const next = [title, ...prev.filter((item) => item !== title)].slice(0, 4);
+        try {
+          localStorage.setItem(`hive_recent_${user.id}`, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+
     toast("Hive can't reply yet — answers aren't connected.");
   };
 
@@ -315,22 +349,34 @@ const Chat = () => {
 
           <HexCell className={cn(ZAG, "gap-0.5 bg-hive-umber text-primary-foreground")}>
             <p className={sideLabel}>Pinned</p>
-            {PINNED.map((name) => (
-              <button key={name} onClick={notReady} className={sideItem}>
-                <Folder size={15} className="shrink-0" />
-                <span className="truncate">{name}</span>
-              </button>
-            ))}
+            {pinned.length === 0 ? (
+              <p className="px-4 text-center text-xs text-primary-foreground/65">
+                No pinned items yet
+              </p>
+            ) : (
+              pinned.map((name) => (
+                <button key={name} onClick={notReady} className={sideItem}>
+                  <Folder size={15} className="shrink-0" />
+                  <span className="truncate">{name}</span>
+                </button>
+              ))
+            )}
           </HexCell>
 
           <HexCell className={cn(ZIG, "bg-hive-cocoa px-4 text-primary-foreground")}>
             <p className={sideLabel}>Recent chats</p>
-            {RECENT.map((name) => (
-              <button key={name} onClick={() => fill(name)} className={cn(sideItem, "py-1")}>
-                <MessageSquare size={14} className="shrink-0" />
-                <span className="truncate">{name}</span>
-              </button>
-            ))}
+            {recentChats.length === 0 ? (
+              <p className="px-3 text-center text-xs text-primary-foreground/65">
+                No recent chats yet
+              </p>
+            ) : (
+              recentChats.map((name) => (
+                <button key={name} onClick={() => fill(name)} className={cn(sideItem, "py-1")}>
+                  <MessageSquare size={14} className="shrink-0" />
+                  <span className="truncate">{name}</span>
+                </button>
+              ))
+            )}
           </HexCell>
 
           {/* Account Menu Popup */}
@@ -590,7 +636,9 @@ const Chat = () => {
               <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
                 {foundProjects.length + foundChats.length === 0 ? (
                   <p role="status" className="py-16 text-center text-muted-foreground">
-                    Nothing matches “{query.trim()}”.
+                    {query.trim()
+                      ? `Nothing matches “${query.trim()}”.`
+                      : "No chats or pinned projects yet."}
                   </p>
                 ) : (
                   [
@@ -740,12 +788,18 @@ const Chat = () => {
                           Add to project
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
-                          {PINNED.map((name) => (
-                            <DropdownMenuItem key={name} className={menuItem} onSelect={notReady}>
-                              <Folder size={16} />
-                              {name}
+                          {pinned.length === 0 ? (
+                            <DropdownMenuItem disabled className={menuItem}>
+                              No projects yet
                             </DropdownMenuItem>
-                          ))}
+                          ) : (
+                            pinned.map((name) => (
+                              <DropdownMenuItem key={name} className={menuItem} onSelect={notReady}>
+                                <Folder size={16} />
+                                {name}
+                              </DropdownMenuItem>
+                            ))
+                          )}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                       <DropdownMenuItem className={menuItem} onSelect={notReady}>
