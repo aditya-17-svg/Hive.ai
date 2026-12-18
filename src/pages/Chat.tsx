@@ -197,7 +197,7 @@ const Chat = () => {
     getSavedSeasonalEnabled()
   );
 
-  // React immediately when user toggles "Seasonal & festival themes" inside Settings
+  // React immediately when user toggles seasonal decorations inside Settings
   useEffect(() => {
     const onSeasonalChange = (e: Event) => {
       const detail = (e as CustomEvent<boolean>).detail;
@@ -225,12 +225,6 @@ const Chat = () => {
     });
     return () => obs.disconnect();
   }, []);
-
-  const festColors = activeFestival
-    ? isDark
-      ? activeFestival.dark
-      : activeFestival.light
-    : null;
 
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1024);
   const [expandedHex, setExpandedHex] = useState<ExpandedHexMode>(null);
@@ -275,7 +269,6 @@ const Chat = () => {
   const searching = params.get("view") === "search";
   const onAccount = params.get("view") === "account";
   const query = params.get("q") ?? "";
-  const showFestivalTheme = Boolean(festColors && !searching && !onAccount);
 
   const storageScope = user?.id || "guest";
 
@@ -498,25 +491,17 @@ const Chat = () => {
     }
   };
 
-  // Resolve exact parent hexagon colors for the swarm expansion
+  // Resolve exact parent hexagon colors from the user's active palette
   const swarmBg =
-    expandedHex === "pinned"
-      ? festColors
-        ? festColors.hex2Bg
-        : "hsl(var(--hive-umber))"
-      : festColors
-      ? festColors.hex3Bg
-      : "hsl(var(--hive-cocoa))";
-  const swarmFg =
-    expandedHex === "pinned"
-      ? festColors
-        ? festColors.hex2Fg
-        : "hsl(var(--primary-foreground))"
-      : festColors
-      ? festColors.hex3Fg
-      : "hsl(var(--primary-foreground))";
-  const swarmAccent = festColors ? festColors.accent : "hsl(var(--accent))";
-  const swarmAccentFg = festColors ? festColors.accentFg : "hsl(var(--accent-foreground))";
+    expandedHex === "pinned" ? "hsl(var(--hive-umber))" : "hsl(var(--hive-cocoa))";
+  const swarmFg = "hsl(var(--hive-cream))";
+  const swarmAccent = "hsl(var(--accent))";
+  const swarmAccentFg = "hsl(var(--accent-foreground))";
+
+  // Faded yellow honeycomb grid (2–3 shades softer than --hive-honey) across all 3 base palettes
+  const sidebarHexGridBg = isDark
+    ? "color-mix(in srgb, hsl(var(--hive-honey)) 42%, hsl(var(--hive-cocoa)))"
+    : "color-mix(in srgb, hsl(var(--hive-honey)) 52%, hsl(var(--hive-pale)))";
 
   // Shared Antigravity-style composer block (centered when idle, docked at bottom when chatting)
   const composerBox = (
@@ -524,15 +509,6 @@ const Chat = () => {
       layout
       transition={{ type: "spring", stiffness: 260, damping: 28 }}
       onSubmit={send}
-      style={
-        festColors
-          ? {
-              backgroundColor: festColors.cardBg,
-              borderColor: festColors.border,
-              color: festColors.heading,
-            }
-          : undefined
-      }
       className="relative w-full rounded-2xl border border-hive-tan bg-card p-4 text-left shadow-sm transition-shadow focus-within:shadow-md"
     >
       <FestivalInputAccent festival={activeFestival} />
@@ -548,8 +524,7 @@ const Chat = () => {
         rows={turns.length === 0 ? 2 : 1}
         aria-label="Message"
         placeholder="Ask Hive anything…"
-        style={festColors ? { color: festColors.heading } : undefined}
-        className="w-full resize-none bg-transparent text-base placeholder:opacity-65 focus:outline-none"
+        className="w-full resize-none bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
       />
       <input
         ref={fileRef}
@@ -589,12 +564,7 @@ const Chat = () => {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              style={
-                festColors
-                  ? { borderColor: festColors.border, color: festColors.heading }
-                  : undefined
-              }
-              className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/60 data-[state=open]:bg-secondary/60"
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
             >
               <Paperclip size={14} />
               Attach
@@ -684,8 +654,7 @@ const Chat = () => {
               <button
                 type="button"
                 aria-label={`Model: ${model}`}
-                style={festColors ? { color: festColors.heading } : undefined}
-                className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/60 data-[state=open]:bg-secondary/60"
+                className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
               >
                 {model}
                 <ChevronDown
@@ -721,13 +690,8 @@ const Chat = () => {
             type="submit"
             aria-label="Send"
             disabled={!message.trim() || isReplying}
-            style={{
-              clipPath: HEX_CLIP_POINTY,
-              ...(festColors
-                ? { backgroundColor: festColors.accent, color: festColors.accentFg }
-                : {}),
-            }}
-            className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:opacity-90 focus-visible:outline-none disabled:opacity-50"
+            style={{ clipPath: HEX_CLIP_POINTY }}
+            className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:bg-hive-amber focus-visible:outline-none disabled:opacity-50"
           >
             {isReplying ? (
               <Loader2 size={17} className="animate-spin" />
@@ -752,7 +716,6 @@ const Chat = () => {
 
       <aside
         aria-label="Workspace"
-        style={festColors ? { borderColor: festColors.border } : undefined}
         className={cn(
           "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-black/80 bg-background transition-[margin,transform] duration-300",
           "fixed lg:static",
@@ -761,27 +724,12 @@ const Chat = () => {
             : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
-        <div
-          style={
-            festColors
-              ? {
-                  backgroundColor: festColors.headerBg,
-                  borderColor: festColors.border,
-                  color: festColors.headerFg,
-                }
-              : undefined
-          }
-          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground transition-colors duration-300"
-        >
+        {/* Original Palette Yellow Top Header (Left Sidebar) */}
+        <div className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300">
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
-              style={{
-                clipPath: HEX_CLIP_POINTY,
-                ...(festColors
-                  ? { backgroundColor: festColors.accent, color: festColors.accentFg }
-                  : {}),
-              }}
-              className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground"
+              style={{ clipPath: HEX_CLIP_POINTY }}
+              className="flex h-11 w-[38px] items-center justify-center bg-hive-brown text-hive-cream"
             >
               <BeeMark className="h-7 w-7" />
             </span>
@@ -790,21 +738,15 @@ const Chat = () => {
           <button
             aria-label="Hide menu"
             onClick={() => setMenuOpen(false)}
-            className="rounded-lg p-2 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+            className="rounded-lg p-2 text-accent-foreground transition-colors hover:bg-black/10"
           >
             <PanelLeft size={18} />
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion Overlay */}
-                <div
-          style={{
-            backgroundColor: festColors
-              ? festColors.hexGridBg
-              : isDark
-                ? "color-mix(in srgb, hsl(var(--hive-honey)) 42%, hsl(var(--hive-cocoa)))"
-                : "color-mix(in srgb, hsl(var(--hive-honey)) 52%, hsl(var(--hive-pale)))",
-          }}
+        {/* Full-Size Faded Yellow Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion */}
+        <div
+          style={{ backgroundColor: sidebarHexGridBg }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
         >
           <nav className="relative flex-1 overflow-y-auto [scrollbar-width:none]">
@@ -851,23 +793,13 @@ const Chat = () => {
                 <rect width="100%" height="100%" fill="url(#hive-sidebar-hex-grid)" />
               </svg>
 
-              {/* Hex 1 — New chat / Search / Projects (Col 0, Row 0) */}
+              {/* Hex 1 — New chat / Search / Projects */}
               <HexCell
                 wrapperStyle={{ width: hexPx, height: hexH }}
-                style={
-                  festColors
-                    ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
-                    : undefined
-                }
-                className="gap-1 bg-primary text-primary-foreground"
+                className="gap-1 bg-hive-brown text-hive-cream"
               >
                 <button
                   onClick={() => fill("")}
-                  style={
-                    festColors
-                      ? { backgroundColor: festColors.accent, color: festColors.accentFg }
-                      : undefined
-                  }
                   className="mb-1 flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
                 >
                   <Plus size={16} />
@@ -890,7 +822,7 @@ const Chat = () => {
                 </button>
               </HexCell>
 
-              {/* Hex 2 — Pinned (Col 1, Row 0.5 — clicks swarm-expand full left sidebar!) */}
+              {/* Hex 2 — Pinned */}
               <HexCell
                 onClick={() => setExpandedHex("pinned")}
                 title="Click to expand all pinned items"
@@ -900,12 +832,7 @@ const Chat = () => {
                   marginLeft: hexPx * 0.75,
                   marginTop: -hexH * 0.5,
                 }}
-                style={
-                  festColors
-                    ? { backgroundColor: festColors.hex2Bg, color: festColors.hex2Fg }
-                    : undefined
-                }
-                className="gap-0.5 bg-hive-umber px-4 text-primary-foreground"
+                className="gap-0.5 bg-hive-umber px-4 text-hive-cream"
               >
                 <p className={sideLabel}>Pinned</p>
                 {pinned.length === 0 ? (
@@ -937,7 +864,7 @@ const Chat = () => {
                 )}
               </HexCell>
 
-              {/* Hex 3 — Recent chats (Col 0, Row 1 — clicks swarm-expand full left sidebar!) */}
+              {/* Hex 3 — Recent chats */}
               <HexCell
                 onClick={() => setExpandedHex("recent")}
                 title="Click to expand all recent chats"
@@ -946,12 +873,7 @@ const Chat = () => {
                   height: hexH,
                   marginTop: -hexH * 0.5,
                 }}
-                style={
-                  festColors
-                    ? { backgroundColor: festColors.hex3Bg, color: festColors.hex3Fg }
-                    : undefined
-                }
-                className="bg-hive-cocoa px-4 text-primary-foreground"
+                className="bg-hive-cocoa px-4 text-hive-cream"
               >
                 <p className={sideLabel}>Recent chats</p>
                 {recentChats.length === 0 ? (
@@ -983,7 +905,7 @@ const Chat = () => {
                 )}
               </HexCell>
 
-              {/* Hex 4 — Account / Profile (Col 1, Row 1.5) */}
+              {/* Hex 4 — Account / Profile */}
               <HexCell
                 wrapperStyle={{
                   width: hexPx,
@@ -991,17 +913,9 @@ const Chat = () => {
                   marginLeft: hexPx * 0.75,
                   marginTop: -hexH * 0.5,
                 }}
-                style={
-                  festColors
-                    ? {
-                        backgroundColor: onAccount ? festColors.accent : festColors.hex4Bg,
-                        color: onAccount ? festColors.accentFg : festColors.hex4Fg,
-                      }
-                    : undefined
-                }
                 className={cn(
-                  "bg-hive-pale text-foreground transition-colors",
-                  onAccount ? "bg-accent" : "hover:opacity-95"
+                  "bg-hive-pale text-hive-brown transition-colors",
+                  onAccount ? "bg-accent text-accent-foreground" : "hover:bg-hive-tan"
                 )}
               >
                 <DropdownMenu>
@@ -1011,14 +925,7 @@ const Chat = () => {
                       aria-label="Open account menu"
                       className="group flex flex-col items-center gap-1 rounded-2xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span
-                        style={
-                          festColors
-                            ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
-                            : undefined
-                        }
-                        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-110"
-                      >
+                      <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-hive-brown text-xs font-semibold text-hive-cream transition-transform group-hover:scale-110">
                         {avatarUrl ? (
                           <img
                             src={avatarUrl}
@@ -1186,71 +1093,35 @@ const Chat = () => {
 
       <main
         id="main-content"
-        style={
-          showFestivalTheme && festColors
-            ? { backgroundColor: festColors.canvasBg, color: festColors.heading }
-            : undefined
-        }
-        className="relative flex min-w-0 flex-1 flex-col transition-colors duration-300"
+        className="relative flex min-w-0 flex-1 flex-col bg-background text-foreground transition-colors duration-300"
       >
-        <header
-          style={
-            festColors
-              ? {
-                  backgroundColor: festColors.headerBg,
-                  borderColor: festColors.border,
-                  color: festColors.headerFg,
-                }
-              : undefined
-          }
-          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground backdrop-blur-sm transition-colors duration-300 md:px-6"
-        >
+        {/* Original Palette Yellow Top Header (Main Workspace) */}
+        <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
               <button
                 aria-label="Show menu"
                 onClick={() => setMenuOpen(true)}
-                className="-ml-2 rounded-lg p-2 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+                className="-ml-2 rounded-lg p-2 text-accent-foreground transition-colors hover:bg-black/10"
               >
                 <PanelLeft size={18} />
               </button>
             )}
-            <span
-              style={festColors ? { color: festColors.headerMuted } : undefined}
-              className="text-muted-foreground"
-            >
-              Workspace
-            </span>
-            <span
-              style={festColors ? { color: festColors.headerMuted } : undefined}
-              className="text-muted-foreground"
-            >
-              /
-            </span>
-            <span className="font-medium">
+            <span className="text-accent-foreground/70">Workspace</span>
+            <span className="text-accent-foreground/70">/</span>
+            <span className="font-semibold">
               {searching ? "Search" : onAccount ? "Settings" : "New chat"}
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span
-              style={
-                festColors
-                  ? {
-                      backgroundColor: festColors.cardBg,
-                      color: festColors.heading,
-                      borderColor: festColors.border,
-                    }
-                  : undefined
-              }
-              className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
-            >
+            <span className="rounded-full border border-hive-brown/20 bg-hive-cream/90 px-3 py-1 text-xs font-medium text-hive-brown">
               Free plan
             </span>
             <button
               type="button"
               onClick={() => setView(onAccount ? null : "account")}
               aria-label="Settings"
-              className="rounded-full p-1.5 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+              className="rounded-full p-1.5 text-accent-foreground transition-colors hover:bg-black/10"
               title="Settings (Ctrl+,)"
             >
               <Settings size={18} />
@@ -1258,17 +1129,15 @@ const Chat = () => {
             <Link
               to="/contact"
               aria-label="Help"
-              className="rounded-full p-1 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+              className="rounded-full p-1 text-accent-foreground transition-colors hover:bg-black/10"
             >
               <CircleHelp size={18} />
             </Link>
           </div>
         </header>
 
-        {/* Automatic Festival Corner Art, Sparkles & Particles */}
-        {!searching && !onAccount && (
-          <FestivalBackdrop festival={activeFestival} colors={festColors} />
-        )}
+        {/* Optional Seasonal Corner Art, Sparkles & Particles (decorations only) */}
+        {!searching && !onAccount && <FestivalBackdrop festival={activeFestival} />}
 
         {searching ? (
           <motion.section
@@ -1362,7 +1231,7 @@ const Chat = () => {
             <AccountSettingsView onClose={() => setView(null)} />
           </motion.section>
         ) : turns.length === 0 ? (
-          /* Centered Welcome State (before 1st question — Photo 1 layout) */
+          /* Centered Welcome State */
           <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -1374,15 +1243,11 @@ const Chat = () => {
                 initial={{ scale: 0.6, rotate: -12 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.6, ease: "backOut" }}
-                style={festColors ? { backgroundColor: festColors.beeTileBg } : undefined}
-                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale shadow-sm"
+                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-hive-brown shadow-sm"
               >
                 <BeeMark className="h-12 w-12" />
               </motion.span>
-              <h1
-                style={festColors ? { color: festColors.heading } : undefined}
-                className="relative mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]"
-              >
+              <h1 className="relative mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]">
                 <FestivalGreetingAccent festival={activeFestival} />
                 <span key={greetingBase}>{greetingBase}</span>
                 {user && greetByName && displayName && (
@@ -1401,16 +1266,7 @@ const Chat = () => {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
-                    style={
-                      festColors
-                        ? {
-                            backgroundColor: festColors.cardBg,
-                            borderColor: festColors.border,
-                            color: festColors.heading,
-                          }
-                        : undefined
-                    }
-                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium shadow-sm transition-all hover:opacity-90"
+                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-secondary"
                   >
                     <Icon size={15} />
                     {label}
@@ -1420,7 +1276,7 @@ const Chat = () => {
             </motion.div>
           </div>
         ) : (
-          /* Active Chat State (messages scroll above, chat bar docked at bottom like Antigravity) */
+          /* Active Chat State (messages scroll above, chat bar docked at bottom) */
           <div className="relative z-10 flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-y-auto px-4 py-6">
               <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 text-left">
@@ -1438,10 +1294,7 @@ const Chat = () => {
                   />
                 ))}
                 {isReplying && (
-                  <div
-                    style={festColors ? { color: festColors.muted } : undefined}
-                    className="flex items-center gap-2 text-xs text-muted-foreground"
-                  >
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 size={14} className="animate-spin text-accent-strong" />
                     Hive is searching learned memory &amp; the live web…
                   </div>
@@ -1450,30 +1303,13 @@ const Chat = () => {
               </div>
             </div>
 
-            <div
-              style={
-                festColors
-                  ? {
-                      background: `linear-gradient(to top, ${festColors.canvasBg} 75%, transparent)`,
-                    }
-                  : undefined
-              }
-              className={cn(
-                "shrink-0 px-4 pb-2 pt-4",
-                !festColors && "bg-gradient-to-t from-background via-background to-transparent"
-              )}
-            >
+            <div className="shrink-0 bg-gradient-to-t from-background via-background to-transparent px-4 pb-2 pt-4">
               <div className="mx-auto w-full max-w-[760px]">{composerBox}</div>
             </div>
           </div>
         )}
 
-        <p
-          style={
-            showFestivalTheme && festColors ? { color: festColors.muted } : undefined
-          }
-          className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs text-muted-foreground"
-        >
+        <p className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs text-muted-foreground">
           Hive can make mistakes. Double-check important information.
         </p>
       </main>
