@@ -797,9 +797,13 @@ const Chat = () => {
         </div>
 
         {/* Full-Size Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion Overlay */}
-        <div
+                <div
           style={{
-            backgroundColor: festColors ? festColors.hexGridBg : "hsl(var(--hive-umber))",
+            backgroundColor: festColors
+              ? festColors.hexGridBg
+              : isDark
+                ? "color-mix(in srgb, hsl(var(--hive-honey)) 42%, hsl(var(--hive-cocoa)))"
+                : "color-mix(in srgb, hsl(var(--hive-honey)) 52%, hsl(var(--hive-pale)))",
           }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
         >
