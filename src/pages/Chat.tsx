@@ -1,14 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  SUPPORTED_LANGUAGES,
-  applyUserLanguage,
-  getSavedUserLanguage,
-  resolveLanguage,
-} from "@/lib/i18n";
 import {
   ArrowUp,
   ArrowUpCircle,
@@ -59,6 +51,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { BeeMark } from "@/components/hive/HiveLogo";
 import HexCell from "@/components/hive/HexCell";
@@ -68,9 +62,20 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { applyUserTheme, PaletteId, ThemeMode } from "@/lib/palette";
+import {
+  SUPPORTED_LANGUAGES,
+  applyUserLanguage,
+  getSavedUserLanguage,
+  resolveLanguage,
+} from "@/lib/i18n";
 
 const PINNED = ["Writing studio", "Research notebook"];
-const RECENT = ["Draft a project brief", "Notes from the workshop", "Compare onboarding ideas", "Outline a newsletter"];
+const RECENT = [
+  "Draft a project brief",
+  "Notes from the workshop",
+  "Compare onboarding ideas",
+  "Outline a newsletter",
+];
 const STARTERS = [
   { label: "Brainstorm an idea", icon: Lightbulb, prompt: "Help me brainstorm an idea for " },
   { label: "Draft something", icon: Pencil, prompt: "Help me draft " },
@@ -83,11 +88,13 @@ const MODELS = [
   { name: "Hive Everest", note: "Careful thinking for hard problems" },
 ];
 
-const LANGUAGES = ["English", "हिन्दी (Hindi)", "Español", "Français", "Deutsch", "日本語"];
-
 const menuBox = "rounded-2xl border-hive-tan p-1.5";
-const menuItem = "cursor-pointer gap-3 rounded-lg px-3 py-2 text-sm focus:bg-secondary focus:text-foreground";
-const menuSub = cn(menuItem, "data-[state=open]:bg-secondary [&>svg:last-child]:text-muted-foreground");
+const menuItem =
+  "cursor-pointer gap-3 rounded-lg px-3 py-2 text-sm focus:bg-secondary focus:text-foreground";
+const menuSub = cn(
+  menuItem,
+  "data-[state=open]:bg-secondary [&>svg:last-child]:text-muted-foreground"
+);
 
 const notReady = () => toast("This part of Hive isn't ready yet.");
 
@@ -109,13 +116,12 @@ const Chat = () => {
   const [webSearch, setWebSearch] = useState(true);
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [language, setLanguage] = useState<string>(() => {
-    try {
-      return localStorage.getItem("hive_user_language") || "English";
-    } catch {
-      return "English";
-    }
-  });
+
+  const [languageModalOpen, setLanguageModalOpen] = useState(false);
+  const [languageInput, setLanguageInput] = useState("");
+  const [activeLanguage, setActiveLanguage] = useState(() => getSavedUserLanguage());
+  const [translating, setTranslating] = useState(false);
+
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -141,8 +147,12 @@ const Chat = () => {
     if (metaPalette || metaMode) {
       applyUserTheme(metaPalette || "default", metaMode || "light", true);
     }
-    if (typeof meta.language === "string") {
-      setLanguage(meta.language);
+    if (typeof meta.language_code === "string") {
+      const found = resolveLanguage(meta.language_code);
+      if (found && found.code !== activeLanguage.code) {
+        setActiveLanguage(found);
+        void applyUserLanguage(found, true);
+      }
     }
   }, [user]);
 
@@ -176,17 +186,29 @@ const Chat = () => {
   const greetByName = meta.greet_by_name !== false;
   const initials = displayName.slice(0, 2).toUpperCase();
 
-  const handleLanguageChange = async (lang: string) => {
-    setLanguage(lang);
+  const handleApplyLanguage = async (rawText: string) => {
+    const matched = resolveLanguage(rawText);
+    if (!matched) {
+      toast.error(
+        `Couldn't recognize "${rawText}". Try e.g. French, Español, Hindi, Arabic, Japanese.`
+      );
+      return;
+    }
+    setTranslating(true);
     try {
-      localStorage.setItem("hive_user_language", lang);
-    } catch {
-      // ignore
+      setActiveLanguage(matched);
+      await applyUserLanguage(matched, true);
+      if (user) {
+        await supabase.auth.updateUser({
+          data: { language_code: matched.code, language: matched.name },
+        });
+      }
+      setLanguageModalOpen(false);
+      setLanguageInput("");
+      toast.success(`Website language changed to ${matched.name} (${matched.nativeName})`);
+    } finally {
+      setTranslating(false);
     }
-    if (user) {
-      await supabase.auth.updateUser({ data: { language: lang } });
-    }
-    toast.success(`Language set to ${lang}`);
   };
 
   const setQuery = (q: string) =>
@@ -197,7 +219,7 @@ const Chat = () => {
         else next.delete("q");
         return next;
       },
-      { replace: true },
+      { replace: true }
     );
 
   const matches = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase());
@@ -241,7 +263,9 @@ const Chat = () => {
         className={cn(
           "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col bg-background transition-[margin,transform] duration-300",
           "fixed lg:static",
-          menuOpen ? "translate-x-0 lg:ml-0" : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]",
+          menuOpen
+            ? "translate-x-0 lg:ml-0"
+            : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-hive-tan bg-hive-sand px-4">
@@ -309,9 +333,13 @@ const Chat = () => {
             ))}
           </HexCell>
 
-          {/* Account Menu Popup (matches Screenshot 1) */}
+          {/* Account Menu Popup */}
           <HexCell
-            className={cn(ZAG, "bg-hive-pale text-foreground transition-colors", onAccount ? "bg-accent" : "hover:bg-hive-tan")}
+            className={cn(
+              ZAG,
+              "bg-hive-pale text-foreground transition-colors",
+              onAccount ? "bg-accent" : "hover:bg-hive-tan"
+            )}
           >
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -322,7 +350,11 @@ const Chat = () => {
                 >
                   <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-110">
                     {avatarUrl ? (
-                      <img src={avatarUrl} alt={displayName || "Profile"} className="h-full w-full object-cover" />
+                      <img
+                        src={avatarUrl}
+                        alt={displayName || "Profile"}
+                        className="h-full w-full object-cover"
+                      />
                     ) : user && initials ? (
                       initials
                     ) : (
@@ -332,13 +364,23 @@ const Chat = () => {
                   <span className="max-w-[130px] truncate text-[13px] font-medium leading-tight">
                     {user && displayName ? displayName : "Personal workspace"}
                   </span>
-                  <span className={cn("text-xs", onAccount ? "text-accent-foreground/80" : "text-muted-foreground")}>
+                  <span
+                    className={cn(
+                      "text-xs",
+                      onAccount ? "text-accent-foreground/80" : "text-muted-foreground"
+                    )}
+                  >
                     Free plan
                   </span>
                 </button>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent side="top" align="start" sideOffset={10} className={cn(menuBox, "w-64")}>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                sideOffset={10}
+                className={cn(menuBox, "w-64")}
+              >
                 <DropdownMenuLabel className="truncate px-3 py-2 text-xs font-medium text-muted-foreground">
                   {user?.email || "Not signed in"}
                 </DropdownMenuLabel>
@@ -355,24 +397,19 @@ const Chat = () => {
                   <span className="ml-auto text-xs text-muted-foreground">Ctrl+,</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className={menuSub}>
-                    <Globe size={16} />
-                    Language
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
-                    {LANGUAGES.map((lang) => (
-                      <DropdownMenuItem
-                        key={lang}
-                        className={menuItem}
-                        onSelect={() => handleLanguageChange(lang)}
-                      >
-                        <span>{lang}</span>
-                        {language === lang && <Check size={15} className="ml-auto text-accent-strong" />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                <DropdownMenuItem
+                  className={menuItem}
+                  onSelect={() => {
+                    setLanguageInput("");
+                    setLanguageModalOpen(true);
+                  }}
+                >
+                  <Globe size={16} />
+                  Language
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {activeLanguage.name}
+                  </span>
+                </DropdownMenuItem>
 
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className={menuSub}>
@@ -383,7 +420,10 @@ const Chat = () => {
                     <DropdownMenuItem className={menuItem} onSelect={() => navigate("/contact")}>
                       Get help
                     </DropdownMenuItem>
-                    <DropdownMenuItem className={menuItem} onSelect={() => setShortcutsOpen(true)}>
+                    <DropdownMenuItem
+                      className={menuItem}
+                      onSelect={() => setShortcutsOpen(true)}
+                    >
                       Keyboard shortcuts
                       <span className="ml-auto text-xs text-muted-foreground">Ctrl+/</span>
                     </DropdownMenuItem>
@@ -399,7 +439,9 @@ const Chat = () => {
                     <DropdownMenuItem
                       className={menuItem}
                       onSelect={() =>
-                        toast.info("Your theme & language preferences are stored privately on your account and device.")
+                        toast.info(
+                          "Your theme & language preferences are stored privately on your account and device."
+                        )
                       }
                     >
                       Your privacy choices
@@ -447,7 +489,10 @@ const Chat = () => {
                     Log out
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem className={menuItem} onSelect={() => navigate("/admin/login")}>
+                  <DropdownMenuItem
+                    className={menuItem}
+                    onSelect={() => navigate("/admin/login")}
+                  >
                     <LogIn size={16} />
                     Sign in
                   </DropdownMenuItem>
@@ -472,10 +517,14 @@ const Chat = () => {
             )}
             <span className="text-muted-foreground">Workspace</span>
             <span className="text-muted-foreground">/</span>
-            <span className="font-medium">{searching ? "Search" : onAccount ? "Settings" : "New chat"}</span>
+            <span className="font-medium">
+              {searching ? "Search" : onAccount ? "Settings" : "New chat"}
+            </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="rounded-full bg-background px-3 py-1 text-xs font-medium">Free plan</span>
+            <span className="rounded-full bg-background px-3 py-1 text-xs font-medium">
+              Free plan
+            </span>
             <button
               type="button"
               onClick={() => setView(onAccount ? null : "account")}
@@ -667,8 +716,16 @@ const Chat = () => {
                         Attach
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="start" sideOffset={8} className={cn(menuBox, "w-60")}>
-                      <DropdownMenuItem className={menuItem} onSelect={() => fileRef.current?.click()}>
+                    <DropdownMenuContent
+                      side="top"
+                      align="start"
+                      sideOffset={8}
+                      className={cn(menuBox, "w-60")}
+                    >
+                      <DropdownMenuItem
+                        className={menuItem}
+                        onSelect={() => fileRef.current?.click()}
+                      >
                         <Upload size={16} />
                         Upload
                         <span className="ml-auto text-xs text-muted-foreground">Ctrl+U</span>
@@ -725,7 +782,7 @@ const Chat = () => {
                         onSelect={(e) => e.preventDefault()}
                         className={cn(
                           menuItem,
-                          "[&>span:first-child]:left-auto [&>span:first-child]:right-3 [&>span:first-child]:text-accent-strong",
+                          "[&>span:first-child]:left-auto [&>span:first-child]:right-3 [&>span:first-child]:text-accent-strong"
                         )}
                       >
                         <Globe size={16} />
@@ -742,17 +799,31 @@ const Chat = () => {
                           className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
                         >
                           {model}
-                          <ChevronDown size={14} className="transition-transform group-data-[state=open]:rotate-180" />
+                          <ChevronDown
+                            size={14}
+                            className="transition-transform group-data-[state=open]:rotate-180"
+                          />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent side="top" align="end" sideOffset={8} className={cn(menuBox, "w-64")}>
+                      <DropdownMenuContent
+                        side="top"
+                        align="end"
+                        sideOffset={8}
+                        className={cn(menuBox, "w-64")}
+                      >
                         {MODELS.map(({ name, note }) => (
-                          <DropdownMenuItem key={name} className={menuItem} onSelect={() => setModel(name)}>
+                          <DropdownMenuItem
+                            key={name}
+                            className={menuItem}
+                            onSelect={() => setModel(name)}
+                          >
                             <span className="flex flex-col">
                               <span className="font-medium">{name}</span>
                               <span className="text-xs text-muted-foreground">{note}</span>
                             </span>
-                            {model === name && <Check size={16} className="ml-auto shrink-0 text-accent-strong" />}
+                            {model === name && (
+                              <Check size={16} className="ml-auto shrink-0 text-accent-strong" />
+                            )}
                           </DropdownMenuItem>
                         ))}
                       </DropdownMenuContent>
@@ -820,6 +891,85 @@ const Chat = () => {
               </div>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Language Input Dialog (no dropdown — user types their language) */}
+      <Dialog open={languageModalOpen} onOpenChange={setLanguageModalOpen}>
+        <DialogContent className="sm:max-w-md" data-no-translate="true">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Globe size={18} /> Choose your language
+            </DialogTitle>
+            <DialogDescription>
+              Type any major world language below. This translates the whole website for your view
+              only.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleApplyLanguage(languageInput);
+            }}
+            className="space-y-4"
+          >
+            <Input
+              autoFocus
+              value={languageInput}
+              onChange={(e) => setLanguageInput(e.target.value)}
+              placeholder="ex- French, Español, Hindi, Arabic, 日本語..."
+              className="bg-background"
+            />
+
+            <div className="flex flex-wrap gap-1.5">
+              {(languageInput.trim()
+                ? SUPPORTED_LANGUAGES.filter((l) => {
+                    const q = languageInput.trim().toLowerCase();
+                    return (
+                      l.name.toLowerCase().includes(q) ||
+                      l.nativeName.toLowerCase().includes(q) ||
+                      l.aliases?.some((a) => a.toLowerCase().includes(q))
+                    );
+                  }).slice(0, 6)
+                : SUPPORTED_LANGUAGES.slice(0, 8)
+              ).map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => void handleApplyLanguage(lang.name)}
+                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                    activeLanguage.code === lang.code
+                      ? "border-accent bg-accent/20 font-medium text-foreground"
+                      : "border-border bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  {lang.name} · {lang.nativeName}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              {activeLanguage.code !== "en" ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={translating}
+                  onClick={() => void handleApplyLanguage("English")}
+                >
+                  Reset to English
+                </Button>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  Current: {activeLanguage.name}
+                </span>
+              )}
+              <Button type="submit" disabled={translating || !languageInput.trim()}>
+                {translating ? "Translating..." : "Apply language"}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
