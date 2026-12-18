@@ -60,6 +60,12 @@ import HexCell from "@/components/hive/HexCell";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
 import AccountSettingsView from "@/components/hive/AccountSettingsView";
 import ChatMessageCard from "@/components/hive/ChatMessageCard";
+import {
+  FestivalBackdrop,
+  FestivalInfo,
+  FestivalInputAccent,
+  detectActiveFestival,
+} from "@/components/hive/FestivalDecorations";
 import { askHive, ChatTurn } from "@/lib/hiveEngine";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -113,77 +119,31 @@ function loadUserList(key: string): string[] {
   }
 }
 
-function getFestiveGreetings(now: Date): string[] {
-  const m = now.getMonth() + 1;
-  const d = now.getDate();
-  const y = now.getFullYear();
-  const festive: string[] = [];
-
-  if ((m === 12 && d === 31) || (m === 1 && d <= 3)) {
-    festive.push("Happy New Year", "Wishing you a brilliant year ahead");
-  }
-  if (m === 1 && d === 26) festive.push("Happy Republic Day");
-  if (m === 2 && d === 14) festive.push("Happy Valentine's Day");
-  if (
-    (y === 2026 && m === 3 && d >= 3 && d <= 5) ||
-    (y === 2027 && m === 3 && d >= 21 && d <= 23) ||
-    (y === 2028 && m === 3 && d >= 10 && d <= 12)
-  ) {
-    festive.push("Happy Holi", "Wishing you a colorful Holi");
-  }
-  if (m === 8 && d === 15) festive.push("Happy Independence Day");
-  if (m === 10 && d >= 30) festive.push("Happy Halloween");
-  if (
-    (y === 2026 && m === 11 && d >= 6 && d <= 10) ||
-    (y === 2027 && m === 10 && d >= 27 && d <= 31) ||
-    (y === 2028 && m === 10 && d >= 15 && d <= 19)
-  ) {
-    festive.push("Happy Diwali", "Wishing you a bright and joyful Diwali");
-  }
-  if (m === 12 && d >= 18 && d <= 26) {
-    festive.push("Merry Christmas", "Happy Holidays", "Season's greetings");
-  }
-
-  return festive;
-}
-
-function pickGreeting(exclude?: string): string {
+function pickGreeting(festival: FestivalInfo | null, exclude?: string): string {
   const now = new Date();
   const hour = now.getHours();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
 
   let pool: string[];
   if (hour >= 5 && hour < 12) {
-    pool = [
-      "Good morning",
-      "Rise and shine",
-      "Fresh start today",
-      "Ready to build something great",
-    ];
+    pool = ["Good morning", "Rise and shine", "Fresh start today", "Ready to build"];
   } else if (hour >= 12 && hour < 17) {
-    pool = [
-      "Good afternoon",
-      "Hope your day is going well",
-      "Ready to dive in",
-      "Let's create something great",
-    ];
+    pool = ["Good afternoon", "Hope your day is going well", "Ready to dive in", "Let's create something great"];
   } else if (hour >= 17 && hour < 22) {
-    pool = [
-      "Good evening",
-      "Good to see you tonight",
-      "Ready to explore",
-      "Welcome back",
-    ];
+    pool = ["Good evening", "Good to see you tonight", "Ready to explore", "Welcome back"];
   } else {
-    pool = [
-      "Welcome back, night owl",
-      "Late-night inspiration",
-      "Quiet hours, big ideas",
-      "Good to see you tonight",
-    ];
+    pool = ["Welcome back, night owl", "Late-night inspiration", "Quiet hours, big ideas"];
   }
 
-  const festive = getFestiveGreetings(now);
-  const combined = [...festive, ...festive, ...pool];
+  const festivePool = [...(festival?.greetings ?? [])];
+  if ((m === 12 && d === 31) || (m === 1 && d <= 3)) {
+    festivePool.push("Happy New Year");
+  }
+  if (m === 1 && d === 26) festivePool.push("Happy Republic Day");
+  if (m === 8 && d === 15) festivePool.push("Happy Independence Day");
+
+  const combined = [...festivePool, ...festivePool, ...pool];
   const choices = combined.filter((g) => g !== exclude);
   return choices[Math.floor(Math.random() * choices.length)] || "Good evening";
 }
@@ -191,6 +151,10 @@ function pickGreeting(exclude?: string): string {
 const Chat = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const festivalOverride = params.get("festival");
+  const activeFestival = detectActiveFestival(new Date(), festivalOverride);
+
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1024);
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<string[]>([]);
@@ -198,12 +162,10 @@ const Chat = () => {
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Live conversation thread & random greeting
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
-  const [greetingBase, setGreetingBase] = useState(() => pickGreeting());
+  const [greetingBase, setGreetingBase] = useState(() => pickGreeting(activeFestival));
 
-  // Per-user pinned items & recent chats — always empty for new accounts
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
 
@@ -216,7 +178,6 @@ const Chat = () => {
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const [params, setParams] = useSearchParams();
   const searching = params.get("view") === "search";
   const onAccount = params.get("view") === "account";
   const query = params.get("q") ?? "";
@@ -230,12 +191,15 @@ const Chat = () => {
       return next;
     });
 
-  // Auto-scroll to latest message
+  // Update greeting if festival preview query changes
+  useEffect(() => {
+    setGreetingBase(pickGreeting(activeFestival));
+  }, [festivalOverride]);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns, isReplying]);
 
-  // Load this specific account's pinned & recent chats (starts empty for every new account)
   useEffect(() => {
     if (!user?.id) {
       setPinned([]);
@@ -246,7 +210,6 @@ const Chat = () => {
     setRecentChats(loadUserList(`hive_recent_${user.id}`));
   }, [user?.id]);
 
-  // Sync this user's saved personal theme & language on login
   useEffect(() => {
     const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
     const metaPalette = meta.theme_palette as PaletteId | undefined;
@@ -263,7 +226,6 @@ const Chat = () => {
     }
   }, [user]);
 
-  // Global keyboard shortcuts: Ctrl+U (upload), Ctrl+, (settings), Ctrl+/ (shortcuts)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -340,7 +302,7 @@ const Chat = () => {
   const fill = (text: string) => {
     if (!text) {
       setTurns([]);
-      setGreetingBase((prev) => pickGreeting(prev));
+      setGreetingBase((prev) => pickGreeting(activeFestival, prev));
     }
     setMessage(text);
     closeOnPhone();
@@ -363,7 +325,6 @@ const Chat = () => {
     setMessage("");
     setIsReplying(true);
 
-    // Save to this signed-in user's personal Recent Chats list
     if (user?.id) {
       const title = trimmed.length > 36 ? `${trimmed.slice(0, 36)}…` : trimmed;
       setRecentChats((prev) => {
@@ -400,6 +361,207 @@ const Chat = () => {
       setIsReplying(false);
     }
   };
+
+  // Shared Antigravity-style composer block (centered when idle, docked at bottom when chatting)
+  const composerBox = (
+    <motion.form
+      layout
+      transition={{ type: "spring", stiffness: 260, damping: 28 }}
+      onSubmit={send}
+      className="relative w-full rounded-2xl border border-hive-tan bg-card p-4 text-left shadow-sm transition-shadow focus-within:shadow-md"
+    >
+      {/* Seasonal mini charm perched near the Attach corner */}
+      <FestivalInputAccent festival={activeFestival} />
+
+      <textarea
+        ref={inputRef}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) void send(e);
+        }}
+        rows={turns.length === 0 ? 2 : 1}
+        aria-label="Message"
+        placeholder="Ask Hive anything…"
+        className="w-full resize-none bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        multiple
+        aria-label="Upload files"
+        className="hidden"
+        onChange={(e) => {
+          const names = Array.from(e.target.files ?? []).map((f) => f.name);
+          setFiles((prev) => [...prev, ...names.filter((n) => !prev.includes(n))]);
+          e.target.value = "";
+        }}
+      />
+      {files.length > 0 && (
+        <ul className="mt-1 flex flex-wrap gap-2">
+          {files.map((name) => (
+            <li
+              key={name}
+              className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-hive-pale py-1 pl-3 pr-1.5 text-xs font-medium"
+            >
+              <Paperclip size={12} className="shrink-0" />
+              <span className="truncate">{name}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${name}`}
+                onClick={() => setFiles((prev) => prev.filter((n) => n !== name))}
+                className="rounded-full p-0.5 transition-colors hover:bg-background"
+              >
+                <X size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2 flex items-center justify-between">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
+            >
+              <Paperclip size={14} />
+              Attach
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="start"
+            sideOffset={8}
+            className={cn(menuBox, "w-60")}
+          >
+            <DropdownMenuItem className={menuItem} onSelect={() => fileRef.current?.click()}>
+              <Upload size={16} />
+              Upload
+              <span className="ml-auto text-xs text-muted-foreground">Ctrl+U</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={menuItem} onSelect={notReady}>
+              <AtSign size={16} />
+              Add files
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className={menuSub}>
+                <Layers size={16} />
+                Add to project
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
+                {pinned.length === 0 ? (
+                  <DropdownMenuItem disabled className={menuItem}>
+                    No projects yet
+                  </DropdownMenuItem>
+                ) : (
+                  pinned.map((name) => (
+                    <DropdownMenuItem key={name} className={menuItem} onSelect={notReady}>
+                      <Folder size={16} />
+                      {name}
+                    </DropdownMenuItem>
+                  ))
+                )}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuItem className={menuItem} onSelect={notReady}>
+              <Github size={16} />
+              Add from GitHub
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="bg-border" />
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className={menuSub}>
+                <Palette size={16} />
+                Design system
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
+                <DropdownMenuItem disabled className={menuItem}>
+                  None added yet
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className={menuSub}>
+                <Plug size={16} />
+                Plugins
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
+                <DropdownMenuItem disabled className={menuItem}>
+                  None added yet
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator className="bg-border" />
+            <DropdownMenuCheckboxItem
+              checked={webSearch}
+              onCheckedChange={setWebSearch}
+              onSelect={(e) => e.preventDefault()}
+              className={cn(
+                menuItem,
+                "[&>span:first-child]:left-auto [&>span:first-child]:right-3 [&>span:first-child]:text-accent-strong"
+              )}
+            >
+              <Globe size={16} />
+              Web search
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <div className="flex items-center gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Model: ${model}`}
+                className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
+              >
+                {model}
+                <ChevronDown
+                  size={14}
+                  className="transition-transform group-data-[state=open]:rotate-180"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="top"
+              align="end"
+              sideOffset={8}
+              className={cn(menuBox, "w-64")}
+            >
+              {MODELS.map(({ name, note }) => (
+                <DropdownMenuItem
+                  key={name}
+                  className={menuItem}
+                  onSelect={() => setModel(name)}
+                >
+                  <span className="flex flex-col">
+                    <span className="font-medium">{name}</span>
+                    <span className="text-xs text-muted-foreground">{note}</span>
+                  </span>
+                  {model === name && (
+                    <Check size={16} className="ml-auto shrink-0 text-accent-strong" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button
+            type="submit"
+            aria-label="Send"
+            disabled={!message.trim() || isReplying}
+            style={{ clipPath: HEX_CLIP_POINTY }}
+            className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:bg-hive-amber focus-visible:bg-hive-amber focus-visible:outline-none disabled:opacity-50"
+          >
+            {isReplying ? (
+              <Loader2 size={17} className="animate-spin" />
+            ) : (
+              <ArrowUp size={18} />
+            )}
+          </button>
+        </div>
+      </div>
+    </motion.form>
+  );
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
@@ -498,7 +660,6 @@ const Chat = () => {
             )}
           </HexCell>
 
-          {/* Account Menu Popup */}
           <HexCell
             className={cn(
               ZAG,
@@ -668,8 +829,8 @@ const Chat = () => {
         </nav>
       </aside>
 
-      <main id="main-content" className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-hive-tan bg-hive-sand px-4 md:px-6">
+      <main id="main-content" className="relative flex min-w-0 flex-1 flex-col">
+        <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-tan bg-hive-sand px-4 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
               <button
@@ -708,6 +869,9 @@ const Chat = () => {
             </Link>
           </div>
         </header>
+
+        {/* Automatic Festival Corner Art & Particles */}
+        {!searching && !onAccount && <FestivalBackdrop festival={activeFestival} />}
 
         {searching ? (
           <motion.section
@@ -800,279 +964,85 @@ const Chat = () => {
           >
             <AccountSettingsView onClose={() => setView(null)} />
           </motion.section>
-        ) : (
-          <div
-            className={cn(
-              "flex flex-1 flex-col items-center overflow-y-auto px-4",
-              turns.length === 0 ? "justify-center py-10" : "justify-between py-6"
-            )}
-          >
+        ) : turns.length === 0 ? (
+          /* Centered Welcome State (before 1st question) */
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
               className="flex w-full max-w-[760px] flex-col items-center text-center"
             >
-              {turns.length === 0 ? (
-                <>
-                  <motion.span
-                    initial={{ scale: 0.6, rotate: -12 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ duration: 0.6, ease: "backOut" }}
-                    className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale"
-                  >
-                    <BeeMark className="h-12 w-12" />
-                  </motion.span>
-                  <h1 className="mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]">
-                    <span key={greetingBase}>{greetingBase}</span>
-                    {user && greetByName && displayName && (
-                      <span data-no-translate="true">, {displayName}</span>
-                    )}
-                  </h1>
-                </>
-              ) : (
-                <div className="mb-6 flex w-full flex-col gap-4 text-left">
-                  {turns.map((turn, idx) => (
-                    <ChatMessageCard
-                      key={turn.id}
-                      turn={turn}
-                      questionForTurn={idx > 0 ? turns[idx - 1].content : ""}
-                      userId={user?.id}
-                      onUpdated={(id, patch) =>
-                        setTurns((prev) =>
-                          prev.map((t) => (t.id === id ? { ...t, ...patch } : t))
-                        )
-                      }
-                    />
-                  ))}
-                  {isReplying && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Loader2 size={14} className="animate-spin text-accent-strong" />
-                      Hive is searching learned memory &amp; the live web…
-                    </div>
-                  )}
-                  <div ref={bottomRef} />
-                </div>
-              )}
-
-              <form
-                onSubmit={send}
-                className="w-full rounded-2xl border border-hive-tan bg-card p-4 text-left shadow-sm transition-shadow focus-within:shadow-md"
+              <motion.span
+                initial={{ scale: 0.6, rotate: -12 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ duration: 0.6, ease: "backOut" }}
+                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale"
               >
-                <textarea
-                  ref={inputRef}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) void send(e);
-                  }}
-                  rows={2}
-                  aria-label="Message"
-                  placeholder="Ask Hive anything…"
-                  className="w-full resize-none bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
-                />
-                <input
-                  ref={fileRef}
-                  type="file"
-                  multiple
-                  aria-label="Upload files"
-                  className="hidden"
-                  onChange={(e) => {
-                    const names = Array.from(e.target.files ?? []).map((f) => f.name);
-                    setFiles((prev) => [...prev, ...names.filter((n) => !prev.includes(n))]);
-                    e.target.value = "";
-                  }}
-                />
-                {files.length > 0 && (
-                  <ul className="mt-1 flex flex-wrap gap-2">
-                    {files.map((name) => (
-                      <li
-                        key={name}
-                        className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-hive-pale py-1 pl-3 pr-1.5 text-xs font-medium"
-                      >
-                        <Paperclip size={12} className="shrink-0" />
-                        <span className="truncate">{name}</span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${name}`}
-                          onClick={() => setFiles((prev) => prev.filter((n) => n !== name))}
-                          className="rounded-full p-0.5 transition-colors hover:bg-background"
-                        >
-                          <X size={12} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                <BeeMark className="h-12 w-12" />
+              </motion.span>
+              <h1 className="mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]">
+                <span key={greetingBase}>{greetingBase}</span>
+                {user && greetByName && displayName && (
+                  <span data-no-translate="true">, {displayName}</span>
                 )}
-                <div className="mt-2 flex items-center justify-between">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
-                      >
-                        <Paperclip size={14} />
-                        Attach
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      side="top"
-                      align="start"
-                      sideOffset={8}
-                      className={cn(menuBox, "w-60")}
-                    >
-                      <DropdownMenuItem
-                        className={menuItem}
-                        onSelect={() => fileRef.current?.click()}
-                      >
-                        <Upload size={16} />
-                        Upload
-                        <span className="ml-auto text-xs text-muted-foreground">Ctrl+U</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className={menuItem} onSelect={notReady}>
-                        <AtSign size={16} />
-                        Add files
-                      </DropdownMenuItem>
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger className={menuSub}>
-                          <Layers size={16} />
-                          Add to project
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
-                          {pinned.length === 0 ? (
-                            <DropdownMenuItem disabled className={menuItem}>
-                              No projects yet
-                            </DropdownMenuItem>
-                          ) : (
-                            pinned.map((name) => (
-                              <DropdownMenuItem key={name} className={menuItem} onSelect={notReady}>
-                                <Folder size={16} />
-                                {name}
-                              </DropdownMenuItem>
-                            ))
-                          )}
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                      <DropdownMenuItem className={menuItem} onSelect={notReady}>
-                        <Github size={16} />
-                        Add from GitHub
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator className="bg-border" />
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger className={menuSub}>
-                          <Palette size={16} />
-                          Design system
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
-                          <DropdownMenuItem disabled className={menuItem}>
-                            None added yet
-                          </DropdownMenuItem>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger className={menuSub}>
-                          <Plug size={16} />
-                          Plugins
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
-                          <DropdownMenuItem disabled className={menuItem}>
-                            None added yet
-                          </DropdownMenuItem>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                      <DropdownMenuSeparator className="bg-border" />
-                      <DropdownMenuCheckboxItem
-                        checked={webSearch}
-                        onCheckedChange={setWebSearch}
-                        onSelect={(e) => e.preventDefault()}
-                        className={cn(
-                          menuItem,
-                          "[&>span:first-child]:left-auto [&>span:first-child]:right-3 [&>span:first-child]:text-accent-strong"
-                        )}
-                      >
-                        <Globe size={16} />
-                        Web search
-                      </DropdownMenuCheckboxItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <div className="flex items-center gap-3">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label={`Model: ${model}`}
-                          className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
-                        >
-                          {model}
-                          <ChevronDown
-                            size={14}
-                            className="transition-transform group-data-[state=open]:rotate-180"
-                          />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        side="top"
-                        align="end"
-                        sideOffset={8}
-                        className={cn(menuBox, "w-64")}
-                      >
-                        {MODELS.map(({ name, note }) => (
-                          <DropdownMenuItem
-                            key={name}
-                            className={menuItem}
-                            onSelect={() => setModel(name)}
-                          >
-                            <span className="flex flex-col">
-                              <span className="font-medium">{name}</span>
-                              <span className="text-xs text-muted-foreground">{note}</span>
-                            </span>
-                            {model === name && (
-                              <Check size={16} className="ml-auto shrink-0 text-accent-strong" />
-                            )}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <button
-                      type="submit"
-                      aria-label="Send"
-                      disabled={!message.trim() || isReplying}
-                      style={{ clipPath: HEX_CLIP_POINTY }}
-                      className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:bg-hive-amber focus-visible:bg-hive-amber focus-visible:outline-none disabled:opacity-50"
-                    >
-                      {isReplying ? (
-                        <Loader2 size={17} className="animate-spin" />
-                      ) : (
-                        <ArrowUp size={18} />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </form>
+              </h1>
 
-              {turns.length === 0 && (
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {STARTERS.map(({ label, icon: Icon, prompt }, i) => (
-                    <motion.button
-                      key={label}
-                      type="button"
-                      onClick={() => fill(prompt)}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
-                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary"
-                    >
-                      <Icon size={15} />
-                      {label}
-                    </motion.button>
-                  ))}
-                </div>
-              )}
+              {composerBox}
+
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {STARTERS.map(({ label, icon: Icon, prompt }, i) => (
+                  <motion.button
+                    key={label}
+                    type="button"
+                    onClick={() => fill(prompt)}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary"
+                  >
+                    <Icon size={15} />
+                    {label}
+                  </motion.button>
+                ))}
+              </div>
             </motion.div>
+          </div>
+        ) : (
+          /* Active Chat State (messages scroll above, chat bar docked at bottom like Antigravity) */
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 overflow-y-auto px-4 py-6">
+              <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 text-left">
+                {turns.map((turn, idx) => (
+                  <ChatMessageCard
+                    key={turn.id}
+                    turn={turn}
+                    questionForTurn={idx > 0 ? turns[idx - 1].content : ""}
+                    userId={user?.id}
+                    onUpdated={(id, patch) =>
+                      setTurns((prev) =>
+                        prev.map((t) => (t.id === id ? { ...t, ...patch } : t))
+                      )
+                    }
+                  />
+                ))}
+                {isReplying && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2 size={14} className="animate-spin text-accent-strong" />
+                    Hive is searching learned memory &amp; the live web…
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+            </div>
+
+            <div className="shrink-0 bg-gradient-to-t from-background via-background to-transparent px-4 pb-2 pt-4">
+              <div className="mx-auto w-full max-w-[760px]">{composerBox}</div>
+            </div>
           </div>
         )}
 
-        <p className="shrink-0 px-4 pb-4 text-center text-xs text-muted-foreground">
+        <p className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs text-muted-foreground">
           Hive can make mistakes. Double-check important information.
         </p>
       </main>
