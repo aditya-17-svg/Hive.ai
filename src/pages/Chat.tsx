@@ -635,16 +635,9 @@ const Chat = () => {
 
       <aside
         aria-label="Workspace"
-        style={
-          festColors
-            ? {
-                backgroundColor: festColors.sidebarBg,
-                borderColor: festColors.border,
-              }
-            : undefined
-        }
+        style={festColors ? { borderColor: festColors.border } : undefined}
         className={cn(
-          "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-border/50 bg-background transition-[margin,transform,background-color] duration-300",
+          "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-black/80 bg-background transition-[margin,transform] duration-300",
           "fixed lg:static",
           menuOpen
             ? "translate-x-0 lg:ml-0"
@@ -661,7 +654,7 @@ const Chat = () => {
                 }
               : undefined
           }
-          className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground transition-colors duration-300"
+          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground transition-colors duration-300"
         >
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
@@ -686,269 +679,310 @@ const Chat = () => {
           </button>
         </div>
 
-        <nav className="flex flex-1 flex-col items-start overflow-y-auto px-3 pb-4 pt-3 [scrollbar-width:none]">
-          {/* Hex 1 — New chat / Search / Projects */}
-          <HexCell
-            style={
-              festColors
-                ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
-                : undefined
-            }
-            className="gap-1 bg-primary text-primary-foreground"
+        {/* Full Hexagonal Grid Background (2nd darkest colour of theme + black hex boundaries) */}
+        <div
+          style={{
+            backgroundColor: festColors ? festColors.hexGridBg : "hsl(var(--hive-cocoa))",
+          }}
+          className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
+        >
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            xmlns="http://www.w3.org/2000/svg"
           >
-            <button
-              onClick={() => fill("")}
+            <defs>
+              <pattern
+                id="hive-sidebar-hex-grid"
+                width="78"
+                height="45.033"
+                patternUnits="userSpaceOnUse"
+              >
+                <polygon
+                  points="13,0 39,0 52,22.517 39,45.033 13,45.033 0,22.517"
+                  fill="none"
+                  stroke="#000000"
+                  strokeWidth="1.6"
+                />
+                <line
+                  x1="52"
+                  y1="22.517"
+                  x2="78"
+                  y2="22.517"
+                  stroke="#000000"
+                  strokeWidth="1.6"
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#hive-sidebar-hex-grid)" />
+          </svg>
+
+          <nav className="relative z-10 flex flex-1 flex-col items-start overflow-y-auto px-3 pb-6 pt-4 [scrollbar-width:none]">
+            {/* Hex 1 — New chat / Search / Projects */}
+            <HexCell
               style={
                 festColors
-                  ? { backgroundColor: festColors.accent, color: festColors.accentFg }
+                  ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
                   : undefined
               }
-              className="mb-1 flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
+              className="gap-1 bg-primary text-primary-foreground"
             >
-              <Plus size={16} />
-              New chat
-            </button>
-            <button
-              onClick={() => {
-                setView("search");
-                closeOnPhone();
-              }}
-              aria-current={searching ? "page" : undefined}
-              className={cn(sideItem, searching && "bg-white/15 opacity-100")}
-            >
-              <Search size={15} />
-              Search
-            </button>
-            <button onClick={notReady} className={sideItem}>
-              <Folder size={15} />
-              Projects
-            </button>
-          </HexCell>
-
-          {/* Hex 2 — Pinned */}
-          <HexCell
-            style={
-              festColors
-                ? { backgroundColor: festColors.hex2Bg, color: festColors.hex2Fg }
-                : undefined
-            }
-            className={cn(ZAG, "gap-0.5 bg-hive-umber text-primary-foreground")}
-          >
-            <p className={sideLabel}>Pinned</p>
-            {pinned.length === 0 ? (
-              <p className="px-4 text-center text-xs opacity-75">
-                No pinned items yet
-              </p>
-            ) : (
-              pinned.map((name) => (
-                <button key={name} onClick={notReady} className={sideItem}>
-                  <Folder size={15} className="shrink-0" />
-                  <span className="truncate">{name}</span>
-                </button>
-              ))
-            )}
-          </HexCell>
-
-          {/* Hex 3 — Recent chats */}
-          <HexCell
-            style={
-              festColors
-                ? { backgroundColor: festColors.hex3Bg, color: festColors.hex3Fg }
-                : undefined
-            }
-            className={cn(ZIG, "bg-hive-cocoa px-4 text-primary-foreground")}
-          >
-            <p className={sideLabel}>Recent chats</p>
-            {recentChats.length === 0 ? (
-              <p className="px-3 text-center text-xs opacity-75">
-                No recent chats yet
-              </p>
-            ) : (
-              recentChats.map((name) => (
-                <button key={name} onClick={() => fill(name)} className={cn(sideItem, "py-1")}>
-                  <MessageSquare size={14} className="shrink-0" />
-                  <span className="truncate">{name}</span>
-                </button>
-              ))
-            )}
-          </HexCell>
-
-          {/* Hex 4 — Account / Profile */}
-          <HexCell
-            style={
-              festColors
-                ? {
-                    backgroundColor: onAccount ? festColors.accent : festColors.hex4Bg,
-                    color: onAccount ? festColors.accentFg : festColors.hex4Fg,
-                  }
-                : undefined
-            }
-            className={cn(
-              ZAG,
-              "bg-hive-pale text-foreground transition-colors",
-              onAccount ? "bg-accent" : "hover:opacity-95"
-            )}
-          >
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Open account menu"
-                  className="group flex flex-col items-center gap-1 rounded-2xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span
-                    style={
-                      festColors
-                        ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
-                        : undefined
-                    }
-                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-110"
-                  >
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt={displayName || "Profile"}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : user && initials ? (
-                      initials
-                    ) : (
-                      <User size={16} />
-                    )}
-                  </span>
-                  <span className="max-w-[130px] truncate text-[13px] font-medium leading-tight">
-                    {user && displayName ? displayName : "Personal workspace"}
-                  </span>
-                  <span className="text-xs opacity-75">Free plan</span>
-                </button>
-              </DropdownMenuTrigger>
-
-              <DropdownMenuContent
-                side="top"
-                align="start"
-                sideOffset={10}
-                className={cn(menuBox, "w-64")}
+              <button
+                onClick={() => fill("")}
+                style={
+                  festColors
+                    ? { backgroundColor: festColors.accent, color: festColors.accentFg }
+                    : undefined
+                }
+                className="mb-1 flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
               >
-                <DropdownMenuLabel className="truncate px-3 py-2 text-xs font-medium text-muted-foreground">
-                  {user?.email || "Not signed in"}
-                </DropdownMenuLabel>
+                <Plus size={16} />
+                New chat
+              </button>
+              <button
+                onClick={() => {
+                  setView("search");
+                  closeOnPhone();
+                }}
+                aria-current={searching ? "page" : undefined}
+                className={cn(sideItem, searching && "bg-white/15 opacity-100")}
+              >
+                <Search size={15} />
+                Search
+              </button>
+              <button onClick={notReady} className={sideItem}>
+                <Folder size={15} />
+                Projects
+              </button>
+            </HexCell>
 
-                <DropdownMenuItem
-                  className={menuItem}
-                  onSelect={() => {
-                    setView("account");
-                    closeOnPhone();
-                  }}
-                >
-                  <Settings size={16} />
-                  Settings
-                  <span className="ml-auto text-xs text-muted-foreground">Ctrl+,</span>
-                </DropdownMenuItem>
+            {/* Hex 2 — Pinned */}
+            <HexCell
+              wrapperClassName={ZAG}
+              style={
+                festColors
+                  ? { backgroundColor: festColors.hex2Bg, color: festColors.hex2Fg }
+                  : undefined
+              }
+              className="gap-0.5 bg-hive-umber text-primary-foreground"
+            >
+              <p className={sideLabel}>Pinned</p>
+              {pinned.length === 0 ? (
+                <p className="px-4 text-center text-xs opacity-75">
+                  No pinned items yet
+                </p>
+              ) : (
+                pinned.map((name) => (
+                  <button key={name} onClick={notReady} className={sideItem}>
+                    <Folder size={15} className="shrink-0" />
+                    <span className="truncate">{name}</span>
+                  </button>
+                ))
+              )}
+            </HexCell>
 
-                <DropdownMenuItem
-                  className={menuItem}
-                  onSelect={() => {
-                    setLanguageInput("");
-                    setLanguageModalOpen(true);
-                  }}
-                >
-                  <Globe size={16} />
-                  Language
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {activeLanguage.name}
-                  </span>
-                </DropdownMenuItem>
+            {/* Hex 3 — Recent chats */}
+            <HexCell
+              wrapperClassName={ZIG}
+              style={
+                festColors
+                  ? { backgroundColor: festColors.hex3Bg, color: festColors.hex3Fg }
+                  : undefined
+              }
+              className="bg-hive-cocoa px-4 text-primary-foreground"
+            >
+              <p className={sideLabel}>Recent chats</p>
+              {recentChats.length === 0 ? (
+                <p className="px-3 text-center text-xs opacity-75">
+                  No recent chats yet
+                </p>
+              ) : (
+                recentChats.map((name) => (
+                  <button key={name} onClick={() => fill(name)} className={cn(sideItem, "py-1")}>
+                    <MessageSquare size={14} className="shrink-0" />
+                    <span className="truncate">{name}</span>
+                  </button>
+                ))
+              )}
+            </HexCell>
 
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className={menuSub}>
-                    <CircleHelp size={16} />
-                    Help
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className={cn(menuBox, "w-56")}>
-                    <DropdownMenuItem className={menuItem} onSelect={() => navigate("/contact")}>
-                      Get help
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className={menuItem}
-                      onSelect={() => setShortcutsOpen(true)}
-                    >
-                      Keyboard shortcuts
-                      <span className="ml-auto text-xs text-muted-foreground">Ctrl+/</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="bg-border" />
-                    <DropdownMenuItem className={menuItem} onSelect={() => navigate("/about")}>
-                      About Hive
-                      <ExternalLink size={14} className="ml-auto text-muted-foreground" />
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className={menuItem} onSelect={() => navigate("/blog")}>
-                      Hive Academy
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="bg-border" />
-                    <DropdownMenuItem
-                      className={menuItem}
-                      onSelect={() =>
-                        toast.info(
-                          "Your theme & language preferences are stored privately on your account and device."
-                        )
+            {/* Hex 4 — Account / Profile */}
+            <HexCell
+              wrapperClassName={ZAG}
+              style={
+                festColors
+                  ? {
+                      backgroundColor: onAccount ? festColors.accent : festColors.hex4Bg,
+                      color: onAccount ? festColors.accentFg : festColors.hex4Fg,
+                    }
+                  : undefined
+              }
+              className={cn(
+                "bg-hive-pale text-foreground transition-colors",
+                onAccount ? "bg-accent" : "hover:opacity-95"
+              )}
+            >
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Open account menu"
+                    className="group flex flex-col items-center gap-1 rounded-2xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span
+                      style={
+                        festColors
+                          ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
+                          : undefined
                       }
+                      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-110"
                     >
-                      Your privacy choices
-                    </DropdownMenuItem>
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger className={menuSub}>Legal</DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className={cn(menuBox, "w-44")}>
-                        <DropdownMenuItem className={menuItem} onSelect={() => navigate("/about")}>
-                          Terms of Service
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className={menuItem} onSelect={() => navigate("/about")}>
-                          Privacy Policy
-                        </DropdownMenuItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt={displayName || "Profile"}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : user && initials ? (
+                        initials
+                      ) : (
+                        <User size={16} />
+                      )}
+                    </span>
+                    <span className="max-w-[130px] truncate text-[13px] font-medium leading-tight">
+                      {user && displayName ? displayName : "Personal workspace"}
+                    </span>
+                    <span className="text-xs opacity-75">Free plan</span>
+                  </button>
+                </DropdownMenuTrigger>
 
-                <DropdownMenuSeparator className="bg-border" />
-
-                <DropdownMenuItem className={menuItem} onSelect={() => navigate("/#pricing")}>
-                  <ArrowUpCircle size={16} />
-                  Upgrade plan
-                </DropdownMenuItem>
-
-                <DropdownMenuItem
-                  className={menuItem}
-                  onSelect={() => toast.info("Hive desktop & browser extensions are coming soon.")}
+                <DropdownMenuContent
+                  side="top"
+                  align="start"
+                  sideOffset={10}
+                  className={cn(menuBox, "w-64")}
                 >
-                  <MonitorSmartphone size={16} />
-                  Get apps and extensions
-                </DropdownMenuItem>
+                  <DropdownMenuLabel className="truncate px-3 py-2 text-xs font-medium text-muted-foreground">
+                    {user?.email || "Not signed in"}
+                  </DropdownMenuLabel>
 
-                <DropdownMenuSeparator className="bg-border" />
-
-                {user ? (
                   <DropdownMenuItem
                     className={menuItem}
-                    onSelect={async () => {
-                      await signOut();
-                      toast("You’re signed out.");
+                    onSelect={() => {
+                      setView("account");
+                      closeOnPhone();
                     }}
                   >
-                    <LogOut size={16} />
-                    Log out
+                    <Settings size={16} />
+                    Settings
+                    <span className="ml-auto text-xs text-muted-foreground">Ctrl+,</span>
                   </DropdownMenuItem>
-                ) : (
+
                   <DropdownMenuItem
                     className={menuItem}
-                    onSelect={() => navigate("/admin/login")}
+                    onSelect={() => {
+                      setLanguageInput("");
+                      setLanguageModalOpen(true);
+                    }}
                   >
-                    <LogIn size={16} />
-                    Sign in
+                    <Globe size={16} />
+                    Language
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {activeLanguage.name}
+                    </span>
                   </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </HexCell>
-        </nav>
+
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className={menuSub}>
+                      <CircleHelp size={16} />
+                      Help
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className={cn(menuBox, "w-56")}>
+                      <DropdownMenuItem className={menuItem} onSelect={() => navigate("/contact")}>
+                        Get help
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className={menuItem}
+                        onSelect={() => setShortcutsOpen(true)}
+                      >
+                        Keyboard shortcuts
+                        <span className="ml-auto text-xs text-muted-foreground">Ctrl+/</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="bg-border" />
+                      <DropdownMenuItem className={menuItem} onSelect={() => navigate("/about")}>
+                        About Hive
+                        <ExternalLink size={14} className="ml-auto text-muted-foreground" />
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className={menuItem} onSelect={() => navigate("/blog")}>
+                        Hive Academy
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="bg-border" />
+                      <DropdownMenuItem
+                        className={menuItem}
+                        onSelect={() =>
+                          toast.info(
+                            "Your theme & language preferences are stored privately on your account and device."
+                          )
+                        }
+                      >
+                        Your privacy choices
+                      </DropdownMenuItem>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger className={menuSub}>Legal</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className={cn(menuBox, "w-44")}>
+                          <DropdownMenuItem className={menuItem} onSelect={() => navigate("/about")}>
+                            Terms of Service
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className={menuItem} onSelect={() => navigate("/about")}>
+                            Privacy Policy
+                          </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+
+                  <DropdownMenuSeparator className="bg-border" />
+
+                  <DropdownMenuItem className={menuItem} onSelect={() => navigate("/#pricing")}>
+                    <ArrowUpCircle size={16} />
+                    Upgrade plan
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    className={menuItem}
+                    onSelect={() => toast.info("Hive desktop & browser extensions are coming soon.")}
+                  >
+                    <MonitorSmartphone size={16} />
+                    Get apps and extensions
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-border" />
+
+                  {user ? (
+                    <DropdownMenuItem
+                      className={menuItem}
+                      onSelect={async () => {
+                        await signOut();
+                        toast("You’re signed out.");
+                      }}
+                    >
+                      <LogOut size={16} />
+                      Log out
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem
+                      className={menuItem}
+                      onSelect={() => navigate("/admin/login")}
+                    >
+                      <LogIn size={16} />
+                      Sign in
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </HexCell>
+          </nav>
+        </div>
       </aside>
 
       <main
