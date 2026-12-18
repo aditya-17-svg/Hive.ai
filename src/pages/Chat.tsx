@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -57,6 +57,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { BeeMark } from "@/components/hive/HiveLogo";
 import HexCell from "@/components/hive/HexCell";
+import HexSwarmPanel, { ExpandedHexMode } from "@/components/hive/HexSwarmPanel";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
 import AccountSettingsView from "@/components/hive/AccountSettingsView";
 import ChatMessageCard from "@/components/hive/ChatMessageCard";
@@ -106,9 +107,6 @@ const sideItem =
   "flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[13px] text-current opacity-90 transition-colors hover:bg-white/15 hover:opacity-100";
 const sideLabel = "pb-1 font-mono text-[10px] uppercase tracking-widest opacity-75";
 
-const ZIG = "mt-[calc(3px_-_var(--hex)*0.433)]";
-const ZAG = `${ZIG} ml-[calc(var(--hex)*0.75_+_6px)]`;
-
 type View = "search" | "account" | null;
 
 function loadUserList(key: string): string[] {
@@ -118,6 +116,14 @@ function loadUserList(key: string): string[] {
     return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
   } catch {
     return [];
+  }
+}
+
+function saveUserList(key: string, items: string[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore storage quota errors
   }
 }
 
@@ -197,6 +203,9 @@ const Chat = () => {
     : null;
 
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1024);
+  const [expandedHex, setExpandedHex] = useState<ExpandedHexMode>(null);
+
+  // Exact pixel lattice geometry so all 4 hexagons align 0.00px with the background hex grid
   const [hexPx, setHexPx] = useState(() => computeHexPx());
   useEffect(() => {
     const onResize = () => setHexPx(computeHexPx());
@@ -205,6 +214,8 @@ const Chat = () => {
   }, []);
   const hexH = hexPx * 0.8660254;
   const hexTileW = hexPx * 1.5;
+  const gridOriginX = 15;
+  const gridOriginY = 16;
 
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<string[]>([]);
@@ -220,6 +231,7 @@ const Chat = () => {
 
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
+  const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
 
   const [languageModalOpen, setLanguageModalOpen] = useState(false);
   const [languageInput, setLanguageInput] = useState("");
@@ -234,6 +246,8 @@ const Chat = () => {
   const onAccount = params.get("view") === "account";
   const query = params.get("q") ?? "";
   const showFestivalTheme = Boolean(festColors && !searching && !onAccount);
+
+  const storageScope = user?.id || "guest";
 
   const setView = (view: View) =>
     setParams((prev) => {
@@ -282,6 +296,10 @@ const Chat = () => {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && expandedHex) {
+        setExpandedHex(null);
+        return;
+      }
       if (!(e.ctrlKey || e.metaKey)) return;
       if (e.key.toLowerCase() === "u") {
         e.preventDefault();
@@ -296,7 +314,7 @@ const Chat = () => {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [expandedHex]);
 
   const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const displayName =
@@ -308,6 +326,34 @@ const Chat = () => {
   const avatarUrl = (meta.avatar_url as string) || "";
   const greetByName = meta.greet_by_name !== false;
   const initials = displayName.slice(0, 2).toUpperCase();
+
+  const togglePin = (item: string) => {
+    setPinned((prev) => {
+      const exists = prev.includes(item);
+      const next = exists ? prev.filter((x) => x !== item) : [item, ...prev];
+      if (user?.id) saveUserList(`hive_pinned_${storageScope}`, next);
+      toast(exists ? "Removed from Pinned" : "Pinned to sidebar");
+      return next;
+    });
+  };
+
+  const addPinnedItem = (item: string) => {
+    setPinned((prev) => {
+      if (prev.includes(item)) return prev;
+      const next = [item, ...prev];
+      if (user?.id) saveUserList(`hive_pinned_${storageScope}`, next);
+      toast.success(`Pinned "${item}"`);
+      return next;
+    });
+  };
+
+  const deleteRecentChat = (item: string) => {
+    setRecentChats((prev) => {
+      const next = prev.filter((x) => x !== item);
+      if (user?.id) saveUserList(`hive_recent_${storageScope}`, next);
+      return next;
+    });
+  };
 
   const handleApplyLanguage = async (rawText: string) => {
     const matched = resolveLanguage(rawText);
@@ -359,6 +405,7 @@ const Chat = () => {
       setGreetingBase((prev) => pickGreeting(activeFestival, prev));
     }
     setMessage(text);
+    setExpandedHex(null);
     closeOnPhone();
     if (searching || onAccount) setView(null);
     requestAnimationFrame(() => inputRef.current?.focus());
@@ -379,18 +426,12 @@ const Chat = () => {
     setMessage("");
     setIsReplying(true);
 
-    if (user?.id) {
-      const title = trimmed.length > 36 ? `${trimmed.slice(0, 36)}…` : trimmed;
-      setRecentChats((prev) => {
-        const next = [title, ...prev.filter((item) => item !== title)].slice(0, 4);
-        try {
-          localStorage.setItem(`hive_recent_${user.id}`, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-    }
+    const title = trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed;
+    setRecentChats((prev) => {
+      const next = [title, ...prev.filter((item) => item !== title)].slice(0, 50);
+      if (user?.id) saveUserList(`hive_recent_${user.id}`, next);
+      return next;
+    });
 
     try {
       const res = await askHive({
@@ -415,6 +456,26 @@ const Chat = () => {
       setIsReplying(false);
     }
   };
+
+  // Resolve exact parent hexagon colors for the swarm expansion
+  const swarmBg =
+    expandedHex === "pinned"
+      ? festColors
+        ? festColors.hex2Bg
+        : "hsl(var(--hive-umber))"
+      : festColors
+      ? festColors.hex3Bg
+      : "hsl(var(--hive-cocoa))";
+  const swarmFg =
+    expandedHex === "pinned"
+      ? festColors
+        ? festColors.hex2Fg
+        : "hsl(var(--primary-foreground))"
+      : festColors
+      ? festColors.hex3Fg
+      : "hsl(var(--primary-foreground))";
+  const swarmAccent = festColors ? festColors.accent : "hsl(var(--accent))";
+  const swarmAccentFg = festColors ? festColors.accentFg : "hsl(var(--accent-foreground))";
 
   // Shared Antigravity-style composer block (centered when idle, docked at bottom when chatting)
   const composerBox = (
@@ -525,7 +586,7 @@ const Chat = () => {
                   </DropdownMenuItem>
                 ) : (
                   pinned.map((name) => (
-                    <DropdownMenuItem key={name} className={menuItem} onSelect={notReady}>
+                    <DropdownMenuItem key={name} className={menuItem} onSelect={() => fill(name)}>
                       <Folder size={16} />
                       {name}
                     </DropdownMenuItem>
@@ -694,7 +755,7 @@ const Chat = () => {
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background (matches exact --hex size + black hex boundaries) */}
+        {/* Full-Size Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion Overlay */}
         <div
           style={{
             backgroundColor: festColors ? festColors.hexGridBg : "hsl(var(--hive-umber))",
@@ -702,7 +763,16 @@ const Chat = () => {
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
         >
           <nav className="relative flex-1 overflow-y-auto [scrollbar-width:none]">
-            <div className="relative flex min-h-full w-full flex-col items-start px-3 pb-6 pt-4">
+            <div
+              style={{
+                paddingLeft: gridOriginX,
+                paddingRight: gridOriginX,
+                paddingTop: gridOriginY,
+                paddingBottom: 24,
+              }}
+              className="relative flex min-h-full w-full flex-col items-start"
+            >
+              {/* Pixel-locked flat-top hexagonal background grid */}
               <svg
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 h-full w-full"
@@ -711,8 +781,8 @@ const Chat = () => {
                 <defs>
                   <pattern
                     id="hive-sidebar-hex-grid"
-                    x={12}
-                    y={16}
+                    x={gridOriginX}
+                    y={gridOriginY}
                     width={hexTileW}
                     height={hexH}
                     patternUnits="userSpaceOnUse"
@@ -736,8 +806,9 @@ const Chat = () => {
                 <rect width="100%" height="100%" fill="url(#hive-sidebar-hex-grid)" />
               </svg>
 
-              {/* Hex 1 — New chat / Search / Projects */}
+              {/* Hex 1 — New chat / Search / Projects (Col 0, Row 0) */}
               <HexCell
+                wrapperStyle={{ width: hexPx, height: hexH }}
                 style={
                   festColors
                     ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
@@ -768,21 +839,28 @@ const Chat = () => {
                   <Search size={15} />
                   Search
                 </button>
-                <button onClick={notReady} className={sideItem}>
+                <button onClick={() => setExpandedHex("pinned")} className={sideItem}>
                   <Folder size={15} />
                   Projects
                 </button>
               </HexCell>
 
-              {/* Hex 2 — Pinned */}
+              {/* Hex 2 — Pinned (Col 1, Row 0.5 — clicks swarm-expand full left sidebar!) */}
               <HexCell
-                wrapperClassName={ZAG}
+                onClick={() => setExpandedHex("pinned")}
+                title="Click to expand all pinned items"
+                wrapperStyle={{
+                  width: hexPx,
+                  height: hexH,
+                  marginLeft: hexPx * 0.75,
+                  marginTop: -hexH * 0.5,
+                }}
                 style={
                   festColors
                     ? { backgroundColor: festColors.hex2Bg, color: festColors.hex2Fg }
                     : undefined
                 }
-                className="gap-0.5 bg-hive-umber text-primary-foreground"
+                className="gap-0.5 bg-hive-umber px-4 text-primary-foreground"
               >
                 <p className={sideLabel}>Pinned</p>
                 {pinned.length === 0 ? (
@@ -790,18 +868,39 @@ const Chat = () => {
                     No pinned items yet
                   </p>
                 ) : (
-                  pinned.map((name) => (
-                    <button key={name} onClick={notReady} className={sideItem}>
-                      <Folder size={15} className="shrink-0" />
-                      <span className="truncate">{name}</span>
-                    </button>
-                  ))
+                  <>
+                    {pinned.slice(0, 3).map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          fill(name);
+                        }}
+                        className={cn(sideItem, "py-1")}
+                      >
+                        <Folder size={14} className="shrink-0" />
+                        <span className="truncate">{name}</span>
+                      </button>
+                    ))}
+                    {pinned.length > 3 && (
+                      <span className="pt-0.5 text-[10px] font-medium opacity-75">
+                        +{pinned.length - 3} more
+                      </span>
+                    )}
+                  </>
                 )}
               </HexCell>
 
-              {/* Hex 3 — Recent chats */}
+              {/* Hex 3 — Recent chats (Col 0, Row 1 — clicks swarm-expand full left sidebar!) */}
               <HexCell
-                wrapperClassName={ZIG}
+                onClick={() => setExpandedHex("recent")}
+                title="Click to expand all recent chats"
+                wrapperStyle={{
+                  width: hexPx,
+                  height: hexH,
+                  marginTop: -hexH * 0.5,
+                }}
                 style={
                   festColors
                     ? { backgroundColor: festColors.hex3Bg, color: festColors.hex3Fg }
@@ -815,18 +914,38 @@ const Chat = () => {
                     No recent chats yet
                   </p>
                 ) : (
-                  recentChats.map((name) => (
-                    <button key={name} onClick={() => fill(name)} className={cn(sideItem, "py-1")}>
-                      <MessageSquare size={14} className="shrink-0" />
-                      <span className="truncate">{name}</span>
-                    </button>
-                  ))
+                  <>
+                    {recentChats.slice(0, 3).map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          fill(name);
+                        }}
+                        className={cn(sideItem, "py-1")}
+                      >
+                        <MessageSquare size={14} className="shrink-0" />
+                        <span className="truncate">{name}</span>
+                      </button>
+                    ))}
+                    {recentChats.length > 3 && (
+                      <span className="pt-0.5 text-[10px] font-medium opacity-75">
+                        +{recentChats.length - 3} more
+                      </span>
+                    )}
+                  </>
                 )}
               </HexCell>
 
-              {/* Hex 4 — Account / Profile */}
+              {/* Hex 4 — Account / Profile (Col 1, Row 1.5) */}
               <HexCell
-                wrapperClassName={ZAG}
+                wrapperStyle={{
+                  width: hexPx,
+                  height: hexH,
+                  marginLeft: hexPx * 0.75,
+                  marginTop: -hexH * 0.5,
+                }}
                 style={
                   festColors
                     ? {
@@ -1001,6 +1120,22 @@ const Chat = () => {
               </HexCell>
             </div>
           </nav>
+
+          {/* Swarming Mini-Hexagon Full Sidebar Expansion for Pinned & Recent Chats */}
+          <HexSwarmPanel
+            mode={expandedHex}
+            bgColor={swarmBg}
+            fgColor={swarmFg}
+            accentColor={swarmAccent}
+            accentFg={swarmAccentFg}
+            items={expandedHex === "pinned" ? pinned : recentChats}
+            pinnedSet={pinnedSet}
+            onClose={() => setExpandedHex(null)}
+            onSelectChat={(title) => fill(title)}
+            onTogglePin={togglePin}
+            onAddPinned={addPinnedItem}
+            onDeleteRecent={deleteRecentChat}
+          />
         </div>
       </aside>
 
@@ -1142,7 +1277,7 @@ const Chat = () => {
                   </p>
                 ) : (
                   [
-                    { title: "Projects", items: foundProjects, icon: Folder, open: notReady },
+                    { title: "Projects", items: foundProjects, icon: Folder, open: fill },
                     { title: "Chats", items: foundChats, icon: MessageSquare, open: fill },
                   ]
                     .filter((group) => group.items.length > 0)
