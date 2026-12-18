@@ -1,6 +1,14 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  SUPPORTED_LANGUAGES,
+  applyUserLanguage,
+  getSavedUserLanguage,
+  resolveLanguage,
+} from "@/lib/i18n";
 import {
   ArrowUp,
   ArrowUpCircle,
