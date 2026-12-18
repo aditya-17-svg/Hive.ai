@@ -25,10 +25,13 @@ import {
   PanelLeft,
   Paperclip,
   Pencil,
+  Pin,
+  PinOff,
   Plug,
   Plus,
   Search,
   Settings,
+  Trash2,
   Upload,
   User,
   X,
@@ -109,7 +112,14 @@ const sideItem =
   "flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[13px] text-current opacity-90 transition-colors hover:bg-white/15 hover:opacity-100";
 const sideLabel = "pb-1 font-mono text-[10px] uppercase tracking-widest opacity-75";
 
-type View = "search" | "account" | null;
+type View = "search" | "account" | "projects" | null;
+
+interface ProjectItem {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+}
 
 function loadUserList(key: string): string[] {
   try {
@@ -124,6 +134,26 @@ function loadUserList(key: string): string[] {
 function saveUserList(key: string, items: string[]) {
   try {
     localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadUserProjects(key: string): ProjectItem[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((p) => p && typeof p.id === "string" && typeof p.name === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUserProjects(key: string, projects: ProjectItem[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(projects));
   } catch {
     // ignore storage quota errors
   }
@@ -255,6 +285,9 @@ const Chat = () => {
 
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [newProjectDesc, setNewProjectDesc] = useState("");
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
 
   const [languageModalOpen, setLanguageModalOpen] = useState(false);
@@ -268,6 +301,7 @@ const Chat = () => {
 
   const searching = params.get("view") === "search";
   const onAccount = params.get("view") === "account";
+  const onProjects = params.get("view") === "projects";
   const query = params.get("q") ?? "";
 
   const storageScope = user?.id || "guest";
@@ -295,10 +329,12 @@ const Chat = () => {
     if (!user?.id) {
       setPinned([]);
       setRecentChats([]);
+      setProjects([]);
       return;
     }
     setPinned(loadUserList(`hive_pinned_${user.id}`));
     setRecentChats(loadUserList(`hive_recent_${user.id}`));
+    setProjects(loadUserProjects(`hive_projects_${user.id}`));
   }, [user?.id]);
 
   useEffect(() => {
@@ -389,6 +425,39 @@ const Chat = () => {
     });
   };
 
+  const handleCreateProject = (e: FormEvent) => {
+    e.preventDefault();
+    const name = newProjectName.trim();
+    if (!name) return;
+    if (projects.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+      toast.error("A project with that name already exists.");
+      return;
+    }
+    const created: ProjectItem = {
+      id: crypto.randomUUID(),
+      name,
+      description: newProjectDesc.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    setProjects((prev) => {
+      const next = [created, ...prev];
+      if (user?.id) saveUserProjects(`hive_projects_${storageScope}`, next);
+      return next;
+    });
+    setNewProjectName("");
+    setNewProjectDesc("");
+    toast.success(`Project "${name}" created!`);
+  };
+
+  const handleDeleteProject = (id: string, name: string) => {
+    setProjects((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      if (user?.id) saveUserProjects(`hive_projects_${storageScope}`, next);
+      return next;
+    });
+    toast(`Deleted project "${name}"`);
+  };
+
   const handleApplyLanguage = async (rawText: string) => {
     const matched = resolveLanguage(rawText);
     if (!matched) {
@@ -426,7 +495,11 @@ const Chat = () => {
     );
 
   const matches = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase());
-  const foundProjects = pinned.filter(matches);
+  const allProjectNames = useMemo(
+    () => Array.from(new Set([...projects.map((p) => p.name), ...pinned])),
+    [projects, pinned]
+  );
+  const foundProjects = allProjectNames.filter(matches);
   const foundChats = recentChats.filter(matches);
 
   const closeOnPhone = () => {
@@ -441,7 +514,7 @@ const Chat = () => {
     setMessage(text);
     setExpandedHex(null);
     closeOnPhone();
-    if (searching || onAccount) setView(null);
+    if (searching || onAccount || onProjects) setView(null);
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
@@ -591,15 +664,20 @@ const Chat = () => {
                 Add to project
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className={cn(menuBox, "w-48")}>
-                {pinned.length === 0 ? (
-                  <DropdownMenuItem disabled className={menuItem}>
-                    No projects yet
+                {projects.length === 0 ? (
+                  <DropdownMenuItem className={menuItem} onSelect={() => setView("projects")}>
+                    <Plus size={15} />
+                    Create a project
                   </DropdownMenuItem>
                 ) : (
-                  pinned.map((name) => (
-                    <DropdownMenuItem key={name} className={menuItem} onSelect={() => fill(name)}>
+                  projects.map((proj) => (
+                    <DropdownMenuItem
+                      key={proj.id}
+                      className={menuItem}
+                      onSelect={() => fill(`[Project: ${proj.name}] `)}
+                    >
                       <Folder size={16} />
-                      {name}
+                      <span className="truncate">{proj.name}</span>
                     </DropdownMenuItem>
                   ))
                 )}
@@ -807,6 +885,7 @@ const Chat = () => {
                 </button>
                 <button
                   onClick={() => {
+                    setExpandedHex(null);
                     setView("search");
                     closeOnPhone();
                   }}
@@ -816,7 +895,15 @@ const Chat = () => {
                   <Search size={15} />
                   Search
                 </button>
-                <button onClick={() => setExpandedHex("pinned")} className={sideItem}>
+                <button
+                  onClick={() => {
+                    setExpandedHex(null);
+                    setView("projects");
+                    closeOnPhone();
+                  }}
+                  aria-current={onProjects ? "page" : undefined}
+                  className={cn(sideItem, onProjects && "bg-white/15 opacity-100")}
+                >
                   <Folder size={15} />
                   Projects
                 </button>
@@ -1110,7 +1197,13 @@ const Chat = () => {
             <span className="text-accent-foreground/70">Workspace</span>
             <span className="text-accent-foreground/70">/</span>
             <span className="font-semibold">
-              {searching ? "Search" : onAccount ? "Settings" : "New chat"}
+              {searching
+                ? "Search"
+                : onAccount
+                  ? "Settings"
+                  : onProjects
+                    ? "Projects"
+                    : "New chat"}
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -1137,7 +1230,9 @@ const Chat = () => {
         </header>
 
         {/* Optional Seasonal Corner Art, Sparkles & Particles (decorations only) */}
-        {!searching && !onAccount && <FestivalBackdrop festival={activeFestival} />}
+        {!searching && !onAccount && !onProjects && (
+          <FestivalBackdrop festival={activeFestival} />
+        )}
 
         {searching ? (
           <motion.section
@@ -1187,7 +1282,7 @@ const Chat = () => {
                   <p role="status" className="py-16 text-center text-muted-foreground">
                     {query.trim()
                       ? `Nothing matches “${query.trim()}”.`
-                      : "No chats or pinned projects yet."}
+                      : "No chats or projects yet."}
                   </p>
                 ) : (
                   [
@@ -1218,6 +1313,137 @@ const Chat = () => {
                     ))
                 )}
               </div>
+            </div>
+          </motion.section>
+        ) : onProjects ? (
+          /* Dedicated Projects Workspace inside Main Chat Window */
+          <motion.section
+            aria-label="Projects"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-6"
+          >
+            <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-10">
+              <div className="flex items-center justify-between border-b border-border pb-4">
+                <div>
+                  <h1 className="flex items-center gap-2 text-2xl font-semibold text-foreground">
+                    <Folder size={22} className="text-accent-strong" />
+                    Projects
+                  </h1>
+                  <p className="text-sm text-muted-foreground">
+                    Organize your topics, research, and work into dedicated Hive projects.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setView(null)}>
+                  Back to chat
+                </Button>
+              </div>
+
+              {/* Create New Project Card */}
+              <form
+                onSubmit={handleCreateProject}
+                className="flex flex-col gap-3 rounded-2xl border border-hive-tan bg-card p-5 shadow-sm"
+              >
+                <p className="text-sm font-medium text-foreground">Create a new project</p>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <Input
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    placeholder="Project name (e.g. ML Research, Exam Notes)"
+                    className="bg-background sm:flex-1"
+                  />
+                  <Input
+                    value={newProjectDesc}
+                    onChange={(e) => setNewProjectDesc(e.target.value)}
+                    placeholder="Short description (optional)"
+                    className="bg-background sm:flex-1"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={!newProjectName.trim()}
+                    className="shrink-0 gap-1.5 bg-accent text-accent-foreground hover:bg-hive-amber"
+                  >
+                    <Plus size={15} />
+                    Create
+                  </Button>
+                </div>
+              </form>
+
+              {/* Projects Grid */}
+              {projects.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hive-tan bg-card/50 px-6 py-16 text-center">
+                  <Folder size={34} className="mb-3 text-muted-foreground/70" />
+                  <p className="text-base font-medium text-foreground">No projects yet</p>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    Create your first project above to keep related chats and research organized.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {projects.map((proj) => {
+                    const isPinned = pinnedSet.has(proj.name);
+                    return (
+                      <div
+                        key={proj.id}
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-hive-tan bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Folder size={17} className="shrink-0 text-accent-strong" />
+                              <h2 className="truncate text-base font-semibold text-foreground">
+                                {proj.name}
+                              </h2>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => togglePin(proj.name)}
+                                title={isPinned ? "Unpin from sidebar" : "Pin to sidebar"}
+                                aria-label={isPinned ? `Unpin ${proj.name}` : `Pin ${proj.name}`}
+                                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                              >
+                                {isPinned ? <PinOff size={15} /> : <Pin size={15} />}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProject(proj.id, proj.name)}
+                                title="Delete project"
+                                aria-label={`Delete ${proj.name}`}
+                                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+                          {proj.description && (
+                            <p className="line-clamp-2 text-xs text-muted-foreground">
+                              {proj.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-[11px] text-muted-foreground">
+                            {new Date(proj.createdAt).toLocaleDateString()}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => fill(`[Project: ${proj.name}] `)}
+                            className="gap-1.5"
+                          >
+                            <MessageSquare size={13} />
+                            Open chat
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </motion.section>
         ) : onAccount ? (
