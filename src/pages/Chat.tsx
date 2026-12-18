@@ -62,8 +62,10 @@ import AccountSettingsView from "@/components/hive/AccountSettingsView";
 import ChatMessageCard from "@/components/hive/ChatMessageCard";
 import {
   FestivalBackdrop,
+  FestivalGreetingAccent,
   FestivalInfo,
   FestivalInputAccent,
+  FestivalSideFriend,
   detectActiveFestival,
 } from "@/components/hive/FestivalDecorations";
 import { askHive, ChatTurn } from "@/lib/hiveEngine";
@@ -119,7 +121,15 @@ function loadUserList(key: string): string[] {
   }
 }
 
-function pickGreeting(festival: FestivalInfo | null, exclude?: string): string {
+function pickGreeting(
+  festival: FestivalInfo | null,
+  exclude?: string,
+  preferFestivalFirst = false
+): string {
+  if (preferFestivalFirst && festival?.greetings.length && !exclude) {
+    return festival.greetings[0];
+  }
+
   const now = new Date();
   const hour = now.getHours();
   const m = now.getMonth() + 1;
@@ -129,7 +139,12 @@ function pickGreeting(festival: FestivalInfo | null, exclude?: string): string {
   if (hour >= 5 && hour < 12) {
     pool = ["Good morning", "Rise and shine", "Fresh start today", "Ready to build"];
   } else if (hour >= 12 && hour < 17) {
-    pool = ["Good afternoon", "Hope your day is going well", "Ready to dive in", "Let's create something great"];
+    pool = [
+      "Good afternoon",
+      "Hope your day is going well",
+      "Ready to dive in",
+      "Let's create something great",
+    ];
   } else if (hour >= 17 && hour < 22) {
     pool = ["Good evening", "Good to see you tonight", "Ready to explore", "Welcome back"];
   } else {
@@ -155,6 +170,26 @@ const Chat = () => {
   const festivalOverride = params.get("festival");
   const activeFestival = detectActiveFestival(new Date(), festivalOverride);
 
+  const [isDark, setIsDark] = useState(() =>
+    document.documentElement.classList.contains("dark")
+  );
+  useEffect(() => {
+    const obs = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => obs.disconnect();
+  }, []);
+
+  const festColors = activeFestival
+    ? isDark
+      ? activeFestival.dark
+      : activeFestival.light
+    : null;
+
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1024);
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<string[]>([]);
@@ -164,7 +199,9 @@ const Chat = () => {
 
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
-  const [greetingBase, setGreetingBase] = useState(() => pickGreeting(activeFestival));
+  const [greetingBase, setGreetingBase] = useState(() =>
+    pickGreeting(activeFestival, undefined, Boolean(festivalOverride))
+  );
 
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
@@ -181,6 +218,7 @@ const Chat = () => {
   const searching = params.get("view") === "search";
   const onAccount = params.get("view") === "account";
   const query = params.get("q") ?? "";
+  const showFestivalTheme = Boolean(festColors && !searching && !onAccount);
 
   const setView = (view: View) =>
     setParams((prev) => {
@@ -193,7 +231,9 @@ const Chat = () => {
 
   // Update greeting if festival preview query changes
   useEffect(() => {
-    setGreetingBase(pickGreeting(activeFestival));
+    setGreetingBase(
+      pickGreeting(activeFestival, undefined, Boolean(festivalOverride))
+    );
   }, [festivalOverride]);
 
   useEffect(() => {
@@ -368,10 +408,20 @@ const Chat = () => {
       layout
       transition={{ type: "spring", stiffness: 260, damping: 28 }}
       onSubmit={send}
+      style={
+        festColors
+          ? {
+              backgroundColor: festColors.cardBg,
+              borderColor: festColors.border,
+              color: festColors.heading,
+            }
+          : undefined
+      }
       className="relative w-full rounded-2xl border border-hive-tan bg-card p-4 text-left shadow-sm transition-shadow focus-within:shadow-md"
     >
-      {/* Seasonal mini charm perched near the Attach corner */}
+      {/* Photo-1 style seasonal charms on top-right rim + floating right companion */}
       <FestivalInputAccent festival={activeFestival} />
+      <FestivalSideFriend festival={activeFestival} />
 
       <textarea
         ref={inputRef}
@@ -383,7 +433,8 @@ const Chat = () => {
         rows={turns.length === 0 ? 2 : 1}
         aria-label="Message"
         placeholder="Ask Hive anything…"
-        className="w-full resize-none bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
+        style={festColors ? { color: festColors.heading } : undefined}
+        className="w-full resize-none bg-transparent text-base placeholder:opacity-65 focus:outline-none"
       />
       <input
         ref={fileRef}
@@ -402,7 +453,7 @@ const Chat = () => {
           {files.map((name) => (
             <li
               key={name}
-              className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-hive-pale py-1 pl-3 pr-1.5 text-xs font-medium"
+              className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-hive-pale py-1 pl-3 pr-1.5 text-xs font-medium text-foreground"
             >
               <Paperclip size={12} className="shrink-0" />
               <span className="truncate">{name}</span>
@@ -423,7 +474,12 @@ const Chat = () => {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
+              style={
+                festColors
+                  ? { borderColor: festColors.border, color: festColors.heading }
+                  : undefined
+              }
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/60 data-[state=open]:bg-secondary/60"
             >
               <Paperclip size={14} />
               Attach
@@ -513,7 +569,8 @@ const Chat = () => {
               <button
                 type="button"
                 aria-label={`Model: ${model}`}
-                className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary data-[state=open]:bg-secondary"
+                style={festColors ? { color: festColors.heading } : undefined}
+                className="group inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/60 data-[state=open]:bg-secondary/60"
               >
                 {model}
                 <ChevronDown
@@ -549,8 +606,13 @@ const Chat = () => {
             type="submit"
             aria-label="Send"
             disabled={!message.trim() || isReplying}
-            style={{ clipPath: HEX_CLIP_POINTY }}
-            className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:bg-hive-amber focus-visible:bg-hive-amber focus-visible:outline-none disabled:opacity-50"
+            style={{
+              clipPath: HEX_CLIP_POINTY,
+              ...(festColors
+                ? { backgroundColor: festColors.accent, color: festColors.accentFg }
+                : {}),
+            }}
+            className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:opacity-90 focus-visible:outline-none disabled:opacity-50"
           >
             {isReplying ? (
               <Loader2 size={17} className="animate-spin" />
@@ -583,7 +645,7 @@ const Chat = () => {
             : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-hive-tan bg-hive-sand px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground">
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
               style={{ clipPath: HEX_CLIP_POINTY }}
@@ -829,33 +891,77 @@ const Chat = () => {
         </nav>
       </aside>
 
-      <main id="main-content" className="relative flex min-w-0 flex-1 flex-col">
-        <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-tan bg-hive-sand px-4 md:px-6">
+      <main
+        id="main-content"
+        style={
+          showFestivalTheme && festColors
+            ? { backgroundColor: festColors.canvasBg, color: festColors.heading }
+            : undefined
+        }
+        className="relative flex min-w-0 flex-1 flex-col transition-colors duration-300"
+      >
+        <header
+          style={
+            showFestivalTheme && festColors
+              ? {
+                  backgroundColor: festColors.headerBg,
+                  borderColor: festColors.border,
+                  color: festColors.heading,
+                }
+              : undefined
+          }
+          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground backdrop-blur-sm md:px-6"
+        >
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
               <button
                 aria-label="Show menu"
                 onClick={() => setMenuOpen(true)}
-                className="-ml-2 rounded-lg p-2 text-foreground transition-colors hover:bg-background/60"
+                className="-ml-2 rounded-lg p-2 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
               >
                 <PanelLeft size={18} />
               </button>
             )}
-            <span className="text-muted-foreground">Workspace</span>
-            <span className="text-muted-foreground">/</span>
+            <span
+              style={
+                showFestivalTheme && festColors ? { color: festColors.muted } : undefined
+              }
+              className="text-muted-foreground"
+            >
+              Workspace
+            </span>
+            <span
+              style={
+                showFestivalTheme && festColors ? { color: festColors.muted } : undefined
+              }
+              className="text-muted-foreground"
+            >
+              /
+            </span>
             <span className="font-medium">
               {searching ? "Search" : onAccount ? "Settings" : "New chat"}
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="rounded-full bg-background px-3 py-1 text-xs font-medium">
+            <span
+              style={
+                showFestivalTheme && festColors
+                  ? {
+                      backgroundColor: festColors.cardBg,
+                      color: festColors.heading,
+                      borderColor: festColors.border,
+                    }
+                  : undefined
+              }
+              className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
+            >
               Free plan
             </span>
             <button
               type="button"
               onClick={() => setView(onAccount ? null : "account")}
               aria-label="Settings"
-              className="rounded-full p-1.5 text-foreground transition-colors hover:bg-background/60"
+              className="rounded-full p-1.5 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
               title="Settings (Ctrl+,)"
             >
               <Settings size={18} />
@@ -863,15 +969,17 @@ const Chat = () => {
             <Link
               to="/contact"
               aria-label="Help"
-              className="rounded-full p-1 text-foreground transition-colors hover:bg-background/60"
+              className="rounded-full p-1 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
             >
               <CircleHelp size={18} />
             </Link>
           </div>
         </header>
 
-        {/* Automatic Festival Corner Art & Particles */}
-        {!searching && !onAccount && <FestivalBackdrop festival={activeFestival} />}
+        {/* Automatic Festival Corner Art, Sparkles & Particles */}
+        {!searching && !onAccount && (
+          <FestivalBackdrop festival={activeFestival} colors={festColors} />
+        )}
 
         {searching ? (
           <motion.section
@@ -965,7 +1073,7 @@ const Chat = () => {
             <AccountSettingsView onClose={() => setView(null)} />
           </motion.section>
         ) : turns.length === 0 ? (
-          /* Centered Welcome State (before 1st question) */
+          /* Centered Welcome State (before 1st question — Photo 1 layout) */
           <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -977,11 +1085,16 @@ const Chat = () => {
                 initial={{ scale: 0.6, rotate: -12 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.6, ease: "backOut" }}
-                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale"
+                style={festColors ? { backgroundColor: festColors.beeTileBg } : undefined}
+                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale shadow-sm"
               >
                 <BeeMark className="h-12 w-12" />
               </motion.span>
-              <h1 className="mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]">
+              <h1
+                style={festColors ? { color: festColors.heading } : undefined}
+                className="relative mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]"
+              >
+                <FestivalGreetingAccent festival={activeFestival} />
                 <span key={greetingBase}>{greetingBase}</span>
                 {user && greetByName && displayName && (
                   <span data-no-translate="true">, {displayName}</span>
@@ -999,7 +1112,16 @@ const Chat = () => {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary"
+                    style={
+                      festColors
+                        ? {
+                            backgroundColor: festColors.cardBg,
+                            borderColor: festColors.border,
+                            color: festColors.heading,
+                          }
+                        : undefined
+                    }
+                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium shadow-sm transition-all hover:opacity-90"
                   >
                     <Icon size={15} />
                     {label}
@@ -1027,7 +1149,10 @@ const Chat = () => {
                   />
                 ))}
                 {isReplying && (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div
+                    style={festColors ? { color: festColors.muted } : undefined}
+                    className="flex items-center gap-2 text-xs text-muted-foreground"
+                  >
                     <Loader2 size={14} className="animate-spin text-accent-strong" />
                     Hive is searching learned memory &amp; the live web…
                   </div>
@@ -1036,13 +1161,30 @@ const Chat = () => {
               </div>
             </div>
 
-            <div className="shrink-0 bg-gradient-to-t from-background via-background to-transparent px-4 pb-2 pt-4">
+            <div
+              style={
+                festColors
+                  ? {
+                      background: `linear-gradient(to top, ${festColors.canvasBg} 75%, transparent)`,
+                    }
+                  : undefined
+              }
+              className={cn(
+                "shrink-0 px-4 pb-2 pt-4",
+                !festColors && "bg-gradient-to-t from-background via-background to-transparent"
+              )}
+            >
               <div className="mx-auto w-full max-w-[760px]">{composerBox}</div>
             </div>
           </div>
         )}
 
-        <p className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs text-muted-foreground">
+        <p
+          style={
+            showFestivalTheme && festColors ? { color: festColors.muted } : undefined
+          }
+          className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs text-muted-foreground"
+        >
           Hive can make mistakes. Double-check important information.
         </p>
       </main>
