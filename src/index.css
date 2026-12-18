@@ -1,0 +1,339 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Default palette: charcoal and gold. The six named colours are exact;
+       cream, pale, sand and line are lighter tints of the biscuit. */
+    --hive-cream: 34 55% 95%;
+    --hive-pale: 33 50% 88%;
+    --hive-sand: 33 48% 82%;
+    --hive-line: 32 45% 78%;
+    --hive-tan: 32 47% 67%;    /* #D3AF85 */
+    --hive-honey: 43 91% 52%;  /* #F4B315 */
+    --hive-amber: 37 85% 48%;  /* #E59312 */
+    --hive-umber: 34 74% 32%;  /* #8E5915 */
+    --hive-cocoa: 355 9% 24%;  /* #423738 */
+    --hive-brown: 300 13% 9%;  /* #1A141A */
+
+    --background: var(--hive-cream);
+    --foreground: var(--hive-brown);
+
+    --card: var(--hive-cream);
+    --card-foreground: var(--hive-brown);
+
+    --popover: var(--hive-cream);
+    --popover-foreground: var(--hive-brown);
+
+    --primary: var(--hive-brown);
+    --primary-foreground: var(--hive-cream);
+
+    --secondary: var(--hive-pale);
+    --secondary-foreground: var(--hive-brown);
+
+    --muted: var(--hive-pale);
+    --muted-foreground: var(--hive-cocoa);
+
+    --accent: var(--hive-honey);
+    --accent-foreground: var(--hive-brown);
+    /* Accent for text and small icons on light backgrounds (readable contrast) */
+    --accent-strong: var(--hive-umber);
+
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: var(--hive-line);
+    --input: var(--hive-line);
+    --ring: var(--hive-amber);
+
+    --radius: 0.75rem;
+
+    /* Legacy names kept for existing classes */
+    --lime: var(--hive-honey);
+    --lime-light: var(--hive-pale);
+    --lime-dark: var(--hive-amber);
+    --gray-50: var(--hive-cream);
+    --gray-100: var(--hive-pale);
+    --gray-200: var(--hive-sand);
+    --gray-300: var(--hive-line);
+    --gray-400: var(--hive-tan);
+    --gray-500: var(--hive-cocoa);
+    --gray-600: var(--hive-cocoa);
+    --gray-700: var(--hive-umber);
+    --gray-800: var(--hive-brown);
+    --gray-900: var(--hive-brown);
+
+    --sidebar-background: var(--hive-cream);
+    --sidebar-foreground: var(--hive-brown);
+    --sidebar-primary: var(--hive-brown);
+    --sidebar-primary-foreground: var(--hive-cream);
+    --sidebar-accent: var(--hive-pale);
+    --sidebar-accent-foreground: var(--hive-brown);
+    --sidebar-border: var(--hive-line);
+    --sidebar-ring: var(--hive-amber);
+  }
+
+  /* Harbor palette (MP072) — the /v2 copy of the site. Same token names, other values.
+     The six named colours are exact; pale, sand, line and amber are in-between shades. */
+  :root.palette-harbor {
+    --hive-cream: 40 31% 90%;  /* #EEE9DF Palladian */
+    --hive-pale: 41 25% 85%;   /* #E2DCCF */
+    --hive-sand: 40 22% 81%;   /* #DAD3C5 */
+    --hive-line: 40 21% 78%;   /* #D3CBBB */
+    --hive-tan: 40 18% 74%;    /* #C9C1B1 Oatmeal */
+    --hive-honey: 30 100% 69%; /* #FFB162 Burning Flame */
+    --hive-amber: 23 59% 56%;  /* #D1814E */
+    --hive-umber: 14 48% 43%;  /* #A35139 Truffle Trouble */
+    --hive-cocoa: 213 27% 24%; /* #2C3B4D Blue Fantastic */
+    --hive-brown: 211 30% 15%; /* #1B2632 Abyssal Anchorfish Blue */
+  }
+
+  /* Honey palette — the first Hive colours, exact from the Hive design files; the /v1 copy of the site. */
+  :root.palette-honey {
+    --hive-cream: 43 100% 96%;   /* #FFF9EA */
+    --hive-pale: 46 87% 82%;     /* #F9E6A8 */
+    --hive-sand: 41 74% 82%;     /* #F3DDAE */
+    --hive-line: 41 56% 81%;     /* #EAD9B4 */
+    --hive-tan: 36 42% 63%;      /* #C9A97A */
+    --hive-honey: 42 100% 47.5%; /* #F2A900 */
+    --hive-amber: 33 100% 40%;   /* #CC6F00 */
+    --hive-umber: 35 100% 27%;   /* #895000 */
+    --hive-cocoa: 32 52% 31%;    /* #775126 */
+    --hive-brown: 33 100% 15%;   /* #4D2A00 */
+  }
+
+  .dark {
+    --background: var(--hive-brown);
+    --foreground: var(--hive-cream);
+
+    --card: var(--hive-cocoa);
+    --card-foreground: var(--hive-cream);
+
+    --popover: var(--hive-cocoa);
+    --popover-foreground: var(--hive-cream);
+
+    --primary: var(--hive-honey);
+    --primary-foreground: var(--hive-brown);
+
+    --secondary: var(--hive-cocoa);
+    --secondary-foreground: var(--hive-cream);
+
+    --muted: var(--hive-cocoa);
+    --muted-foreground: var(--hive-sand);
+
+    --accent: var(--hive-honey);
+    --accent-foreground: var(--hive-brown);
+    --accent-strong: var(--hive-honey);
+
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: var(--hive-cocoa);
+    --input: var(--hive-cocoa);
+    --ring: var(--hive-honey);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Outfit', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  /* Shifts the original orange artwork and videos towards the Hive honey */
+  .hive-tint {
+    filter: hue-rotate(20deg) saturate(1.1);
+  }
+
+  /* The original artwork is already close to the Harbor orange */
+  .palette-harbor .hive-tint {
+    filter: none;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-fade-up {
+    animation: fade-up 0.6s ease-out forwards;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.6s ease-out forwards;
+  }
+
+  .animate-slide-in-left {
+    animation: slide-in-left 0.6s ease-out forwards;
+  }
+
+  .animate-slide-in-right {
+    animation: slide-in-right 0.6s ease-out forwards;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Smooth scroll offset for fixed header */
+section[id] {
+  scroll-margin-top: 80px;
+}
+
+/* Tiptap Editor Styles */
+.tiptap {
+  outline: none;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.tiptap h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 1rem 0;
+}
+
+.tiptap h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0.75rem 0;
+}
+
+.tiptap h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+
+.tiptap p {
+  margin: 0.5rem 0;
+}
+
+.tiptap ul,
+.tiptap ol {
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.tiptap ul {
+  list-style-type: disc;
+}
+
+.tiptap ol {
+  list-style-type: decimal;
+}
+
+.tiptap blockquote {
+  border-left: 3px solid hsl(var(--lime));
+  padding-left: 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: hsl(var(--muted-foreground));
+}
+
+.tiptap pre {
+  background: hsl(var(--muted));
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+.tiptap code {
+  background: hsl(var(--muted));
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.tiptap pre code {
+  background: none;
+  padding: 0;
+}
+
+.tiptap hr {
+  border: none;
+  border-top: 1px solid hsl(var(--border));
+  margin: 1.5rem 0;
+}
+
+.tiptap img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}
+
+.tiptap a {
+  color: hsl(var(--accent-strong));
+  text-decoration: underline;
+}
+
+@layer components {
+  /* Width of one hexagon in the chat side menu; the menu is 1.75 hexagons wide. */
+  .hex-menu {
+    --hex: min(196px, calc((100vw - 30px) / 1.75));
+  }
+  @media (min-width: 1024px) {
+    .hex-menu {
+      --hex: 212px;
+    }
+  }
+}
