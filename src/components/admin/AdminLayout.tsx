@@ -1,9 +1,12 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { File01Icon, Tag01Icon, Mail01Icon, UserGroupIcon, Logout03Icon, SidebarLeftIcon, SidebarRightIcon } from "hugeicons-react";
+import { Settings } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import HiveLogo from "@/components/hive/HiveLogo";
+import ProfileSettingsSheet from "@/components/admin/ProfileSettingsSheet";
+import { applyUserTheme, PaletteId, ThemeMode } from "@/lib/palette";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 
 const navItems = [{
@@ -32,9 +35,8 @@ interface AdminLayoutProps {
 
 const FloatingTrigger = () => {
   const { state, toggleSidebar, isMobile } = useSidebar();
-  // On phones the sidebar is a drawer, so the trigger must always be shown
   if (!isMobile && state === "expanded") return null;
-  
+
   return (
     <button
       onClick={toggleSidebar}
@@ -48,9 +50,8 @@ const FloatingTrigger = () => {
 
 const SidebarToggle = () => {
   const { state, toggleSidebar } = useSidebar();
-  
   if (state === "collapsed") return null;
-  
+
   return (
     <button
       onClick={toggleSidebar}
@@ -70,9 +71,20 @@ const AdminLayoutContent = ({
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { state, isMobile, setOpenMobile } = useSidebar();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const userInitial = user?.email?.charAt(0).toUpperCase() || "A";
-  const userName = "Admin";
+  // Sync this user's saved personal theme across devices
+  useEffect(() => {
+    const metaPalette = user?.user_metadata?.theme_palette as PaletteId | undefined;
+    const metaMode = user?.user_metadata?.theme_mode as ThemeMode | undefined;
+    if (metaPalette || metaMode) {
+      applyUserTheme(metaPalette || "default", metaMode || "light", true);
+    }
+  }, [user?.user_metadata?.theme_palette, user?.user_metadata?.theme_mode]);
+
+  const userName = (user?.user_metadata?.full_name as string) || "Admin";
+  const avatarUrl = (user?.user_metadata?.avatar_url as string) || "";
+  const userInitial = (userName || user?.email || "A").charAt(0).toUpperCase();
 
   return (
     <div className="h-dvh flex w-full bg-background overflow-hidden">
@@ -113,26 +125,54 @@ const AdminLayoutContent = ({
 
         {/* User Footer */}
         <SidebarFooter className="p-3 mt-auto">
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-secondary/50">
-            {/* Avatar */}
-            <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center flex-shrink-0">
-              <span className="text-accent-foreground font-semibold text-base">
-                {userInitial}
-              </span>
-            </div>
-            
-            {/* User Info */}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
-                {userName}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {user?.email || "admin@hive.example"}
-              </p>
-            </div>
-            
+          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-secondary/50">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="flex items-center gap-3 flex-1 min-w-0 text-left rounded-lg p-1 hover:bg-secondary transition-colors"
+              title="Profile & Theme Settings"
+            >
+              {/* Avatar */}
+              <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center flex-shrink-0 overflow-hidden">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-accent-foreground font-semibold text-base">
+                    {userInitial}
+                  </span>
+                )}
+              </div>
+
+              {/* User Info */}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {userName}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {user?.email || "admin@hive.example"}
+                </p>
+              </div>
+            </button>
+
+            {/* Settings Button */}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Profile and theme settings"
+              className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+              title="Profile & Theme"
+            >
+              <Settings className="w-[17px] h-[17px]" />
+            </button>
+
             {/* Logout Button */}
-            <button onClick={signOut} aria-label="Log out" className="p-2 text-muted-foreground hover:text-foreground transition-colors" title="Logout">
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label="Log out"
+              className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+              title="Logout"
+            >
               <Logout03Icon className="w-[18px] h-[18px]" />
             </button>
           </div>
@@ -162,6 +202,8 @@ const AdminLayoutContent = ({
           {children}
         </motion.div>
       </main>
+
+      <ProfileSettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
     </div>
   );
 };
