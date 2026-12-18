@@ -112,21 +112,18 @@ function loadUserList(key: string): string[] {
     return [];
   }
 }
+
 function getFestiveGreetings(now: Date): string[] {
-  const m = now.getMonth() + 1; // 1-12
+  const m = now.getMonth() + 1;
   const d = now.getDate();
   const y = now.getFullYear();
   const festive: string[] = [];
 
-  // New Year (Dec 31 – Jan 3)
   if ((m === 12 && d === 31) || (m === 1 && d <= 3)) {
     festive.push("Happy New Year", "Wishing you a brilliant year ahead");
   }
-  // Republic Day (Jan 26)
   if (m === 1 && d === 26) festive.push("Happy Republic Day");
-  // Valentine's Day (Feb 14)
   if (m === 2 && d === 14) festive.push("Happy Valentine's Day");
-  // Holi (2026–2028)
   if (
     (y === 2026 && m === 3 && d >= 3 && d <= 5) ||
     (y === 2027 && m === 3 && d >= 21 && d <= 23) ||
@@ -134,11 +131,8 @@ function getFestiveGreetings(now: Date): string[] {
   ) {
     festive.push("Happy Holi", "Wishing you a colorful Holi");
   }
-  // Independence Day (Aug 15)
   if (m === 8 && d === 15) festive.push("Happy Independence Day");
-  // Halloween (Oct 30 – Oct 31)
   if (m === 10 && d >= 30) festive.push("Happy Halloween");
-  // Diwali (2026–2028)
   if (
     (y === 2026 && m === 11 && d >= 6 && d <= 10) ||
     (y === 2027 && m === 10 && d >= 27 && d <= 31) ||
@@ -146,7 +140,6 @@ function getFestiveGreetings(now: Date): string[] {
   ) {
     festive.push("Happy Diwali", "Wishing you a bright and joyful Diwali");
   }
-  // Christmas & Holidays (Dec 18 – Dec 26)
   if (m === 12 && d >= 18 && d <= 26) {
     festive.push("Merry Christmas", "Happy Holidays", "Season's greetings");
   }
@@ -190,10 +183,11 @@ function pickGreeting(exclude?: string): string {
   }
 
   const festive = getFestiveGreetings(now);
-  const combined = [...festive, ...festive, ...pool]; // extra weight to festive wishes during holidays
+  const combined = [...festive, ...festive, ...pool];
   const choices = combined.filter((g) => g !== exclude);
   return choices[Math.floor(Math.random() * choices.length)] || "Good evening";
 }
+
 const Chat = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -204,10 +198,11 @@ const Chat = () => {
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Live conversation thread
+  // Live conversation thread & random greeting
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
   const [greetingBase, setGreetingBase] = useState(() => pickGreeting());
+
   // Per-user pinned items & recent chats — always empty for new accounts
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
@@ -343,10 +338,10 @@ const Chat = () => {
   };
 
   const fill = (text: string) => {
-     if (!text) {
-    setTurns([]);
-    setGreetingBase((prev) => pickGreeting(prev));
-  }
+    if (!text) {
+      setTurns([]);
+      setGreetingBase((prev) => pickGreeting(prev));
+    }
     setMessage(text);
     closeOnPhone();
     if (searching || onAccount) setView(null);
@@ -405,11 +400,6 @@ const Chat = () => {
       setIsReplying(false);
     }
   };
-
-  const greetingHeading =
-    user && greetByName && displayName
-      ? `What’s on your mind, ${displayName}?`
-      : "What’s on your mind?";
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
@@ -833,12 +823,12 @@ const Chat = () => {
                   >
                     <BeeMark className="h-12 w-12" />
                   </motion.span>
-                  <h1 className="mb-4 text-[36px] font-semibold leading-none sm:text-[52px]">
-                    {greetingHeading}
+                  <h1 className="mb-8 text-[34px] font-semibold leading-tight sm:text-[48px]">
+                    <span key={greetingBase}>{greetingBase}</span>
+                    {user && greetByName && displayName && (
+                      <span data-no-translate="true">, {displayName}</span>
+                    )}
                   </h1>
-                  <p className="mb-8 text-base text-muted-foreground">
-                    Ask a question, search the live web, or teach Hive something new.
-                  </p>
                 </>
               ) : (
                 <div className="mb-6 flex w-full flex-col gap-4 text-left">
