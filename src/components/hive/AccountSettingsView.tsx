@@ -9,6 +9,7 @@ import {
   Moon,
   Palette,
   Shield,
+  Sparkles,
   Sun,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,6 +35,16 @@ import {
 
 interface AccountSettingsViewProps {
   onClose: () => void;
+}
+
+const SEASONAL_STORAGE_KEY = "hive_seasonal_themes";
+
+function getSavedSeasonalEnabled(): boolean {
+  try {
+    return localStorage.getItem(SEASONAL_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
 }
 
 const WORK_OPTIONS = [
@@ -101,6 +112,9 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [palette, setPalette] = useState<PaletteId>(() => getSavedUserTheme().palette);
   const [mode, setMode] = useState<ThemeMode>(() => getSavedUserTheme().mode);
+  const [seasonalEnabled, setSeasonalEnabled] = useState<boolean>(() =>
+    getSavedSeasonalEnabled()
+  );
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingEmail, setSavingEmail] = useState(false);
@@ -121,6 +135,10 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
     const saved = getSavedUserTheme();
     setPalette((meta.theme_palette as PaletteId) || saved.palette);
     setMode((meta.theme_mode as ThemeMode) || saved.mode);
+
+    if (typeof meta.seasonal_themes_enabled === "boolean") {
+      setSeasonalEnabled(meta.seasonal_themes_enabled);
+    }
   }, [user]);
 
   const updateMeta = async (patch: Record<string, unknown>, successMsg?: string) => {
@@ -211,6 +229,22 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
     }
   };
 
+  const handleSeasonalToggle = async (checked: boolean) => {
+    setSeasonalEnabled(checked);
+    try {
+      localStorage.setItem(SEASONAL_STORAGE_KEY, checked ? "on" : "off");
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new CustomEvent("hive-seasonal-change", { detail: checked }));
+    if (user) {
+      await supabase.auth.updateUser({
+        data: { seasonal_themes_enabled: checked },
+      });
+    }
+    toast.success(checked ? "Seasonal themes turned on." : "Seasonal themes turned off.");
+  };
+
   const handleCopyId = async () => {
     if (!user?.id) return;
     await navigator.clipboard.writeText(user.id);
@@ -253,7 +287,8 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
       {!user && !authLoading && (
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-hive-tan bg-card p-5">
           <p className="text-sm text-muted-foreground">
-            Sign in to edit your name, email, profile photo, and security settings. You can still customize your local theme below.
+            Sign in to edit your name, email, profile photo, and security settings. You can still
+            customize your local theme below.
           </p>
           <Link
             to="/admin/login"
@@ -265,10 +300,10 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
         </div>
       )}
 
-      {/* Profile Section (matches Screenshot 2) */}
+      {/* Profile Section */}
       {user && (
         <section className="space-y-1">
-          <div className="flex items-center justify-between mb-2">
+          <div className="mb-2 flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground">Profile</h2>
             <Button size="sm" onClick={handleSaveProfile} disabled={savingProfile}>
               {savingProfile ? "Saving..." : "Save changes"}
@@ -280,7 +315,9 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             <div className="flex items-center justify-between gap-4 py-4">
               <div>
                 <p className="text-sm font-medium text-foreground">Profile photo</p>
-                <p className="text-xs text-muted-foreground">Click the circle to upload a new photo (max 3 MB)</p>
+                <p className="text-xs text-muted-foreground">
+                  Click the circle to upload a new photo (max 3 MB)
+                </p>
               </div>
               <div className="flex items-center gap-3">
                 <input
@@ -298,7 +335,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
                   type="button"
                   disabled={uploadingAvatar}
                   onClick={() => fileInputRef.current?.click()}
-                  className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-accent text-accent-foreground font-semibold shadow-sm transition-transform hover:scale-105"
+                  className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-accent font-semibold text-accent-foreground shadow-sm transition-transform hover:scale-105"
                   title="Change profile photo"
                 >
                   {avatarUrl ? (
@@ -318,7 +355,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             </div>
 
             {/* Full name */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4">
+            <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
               <label htmlFor="hive-full-name" className="text-sm font-medium text-foreground">
                 Full name
               </label>
@@ -327,12 +364,12 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Your full name"
-                className="sm:w-72 bg-background"
+                className="bg-background sm:w-72"
               />
             </div>
 
             {/* What should Hive call you? */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4">
+            <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
               <label htmlFor="hive-nickname" className="text-sm font-medium text-foreground">
                 What should Hive call you?
               </label>
@@ -341,7 +378,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 placeholder="First name or nickname"
-                className="sm:w-72 bg-background"
+                className="bg-background sm:w-72"
               />
             </div>
 
@@ -361,7 +398,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             </div>
 
             {/* What best describes your work? */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4">
+            <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
               <span className="text-sm font-medium text-foreground">
                 What best describes your work?
               </span>
@@ -372,7 +409,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
                   updateMeta({ work_role: val });
                 }}
               >
-                <SelectTrigger className="sm:w-72 bg-background">
+                <SelectTrigger className="bg-background sm:w-72">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
@@ -386,7 +423,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             </div>
 
             {/* Email address */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4">
+            <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
               <div>
                 <label htmlFor="hive-email" className="text-sm font-medium text-foreground">
                   Email address
@@ -414,7 +451,7 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             </div>
 
             {/* Organization / Account ID */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-4">
+            <div className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
               <span className="text-sm font-medium text-foreground">Organization ID</span>
               <div className="flex items-center gap-2">
                 <code className="text-xs text-muted-foreground">{user.id}</code>
@@ -424,7 +461,11 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
                   aria-label="Copy Organization ID"
                   className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
-                  {copiedId ? <Check size={15} className="text-accent-strong" /> : <Copy size={15} />}
+                  {copiedId ? (
+                    <Check size={15} className="text-accent-strong" />
+                  ) : (
+                    <Copy size={15} />
+                  )}
                 </button>
               </div>
             </div>
@@ -500,9 +541,35 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             );
           })}
         </div>
+
+        {/* Seasonal / Festival Themes On-Off Switch (Per-user only) */}
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-hive-tan bg-card px-5 py-4">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-accent-strong">
+              <Sparkles size={16} />
+            </span>
+            <div>
+              <label
+                htmlFor="hive-seasonal-toggle"
+                className="cursor-pointer text-sm font-medium text-foreground"
+              >
+                Seasonal &amp; festival themes
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Automatically show festival colors &amp; decorations during holidays (Christmas,
+                Diwali, Halloween, Holi, Eid, etc.). Turn off to always use your personal theme.
+              </p>
+            </div>
+          </div>
+          <Switch
+            id="hive-seasonal-toggle"
+            checked={seasonalEnabled}
+            onCheckedChange={(checked) => void handleSeasonalToggle(checked)}
+          />
+        </div>
       </section>
 
-      {/* Two-step verification & Active Sessions (matches Screenshot 2) */}
+      {/* Two-step verification & Active Sessions */}
       {user && (
         <>
           <section className="space-y-3">
@@ -516,7 +583,9 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
             </div>
             <div className="flex items-center justify-between rounded-2xl border border-hive-tan bg-card px-5 py-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Authenticator / verification codes</p>
+                <p className="text-sm font-medium text-foreground">
+                  Authenticator / verification codes
+                </p>
                 <p className="text-xs text-muted-foreground">Off</p>
               </div>
               <Button
@@ -553,7 +622,9 @@ const AccountSettingsView = ({ onClose }: AccountSettingsViewProps) => {
               </div>
               <div className="grid grid-cols-3 items-center px-5 py-3.5 text-sm">
                 <span className="font-medium text-foreground">{detectDeviceLabel()}</span>
-                <span className="text-muted-foreground">{formatDateTime(user.last_sign_in_at)}</span>
+                <span className="text-muted-foreground">
+                  {formatDateTime(user.last_sign_in_at)}
+                </span>
                 <span className="text-right font-medium text-accent-strong">Active now</span>
               </div>
             </div>
