@@ -25,7 +25,12 @@ const navItems = [{
   title: "Messages",
   url: "/admin/messages",
   icon: Mail01Icon
-}];
+}
+                 {
+  title: "ML Training",
+  url: "/admin/training",
+  icon: Brain,
+},];
 
 interface AdminLayoutProps {
   children: ReactNode;
