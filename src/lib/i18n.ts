@@ -67,6 +67,8 @@ const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "SVG", 
 
 const originalTextMap = new WeakMap<Text, string>();
 const originalPlaceholderMap = new WeakMap<HTMLElement, string>();
+const originalFontSizeMap = new WeakMap<HTMLElement, string>();
+const adjustedElements = new Set<HTMLElement>();
 
 let activeLangCode = "en";
 let observer: MutationObserver | null = null;
@@ -85,7 +87,6 @@ export function resolveLanguage(input: string): LanguageEntry | null {
   const q = normalize(input);
   if (!q) return null;
 
-  // 1. Exact match on code, name, nativeName, or aliases
   for (const lang of SUPPORTED_LANGUAGES) {
     if (
       normalize(lang.code) === q ||
@@ -97,7 +98,6 @@ export function resolveLanguage(input: string): LanguageEntry | null {
     }
   }
 
-  // 2. Prefix / partial match
   for (const lang of SUPPORTED_LANGUAGES) {
     if (
       normalize(lang.name).startsWith(q) ||
@@ -172,11 +172,33 @@ function isInsideNoTranslate(node: Node | null): boolean {
   return false;
 }
 
+/** Shrink an element's font size by 2px when translated text is longer than English. */
+function shrinkFontBy2px(el: HTMLElement | null) {
+  if (!el || adjustedElements.has(el)) return;
+  const computed = parseFloat(window.getComputedStyle(el).fontSize);
+  if (Number.isNaN(computed) || computed <= 10) return;
+  originalFontSizeMap.set(el, el.style.fontSize);
+  el.style.fontSize = `${Math.max(10, Math.round(computed - 2))}px`;
+  adjustedElements.add(el);
+}
+
+function restoreElementFont(el: HTMLElement | null) {
+  if (!el || !adjustedElements.has(el)) return;
+  el.style.fontSize = originalFontSizeMap.get(el) ?? "";
+  adjustedElements.delete(el);
+}
+
+function restoreAllFontSizes() {
+  for (const el of adjustedElements) {
+    el.style.fontSize = originalFontSizeMap.get(el) ?? "";
+  }
+  adjustedElements.clear();
+}
+
 async function fetchTranslations(texts: string[], targetLang: string): Promise<Record<string, string>> {
   const result: Record<string, string> = {};
   const DELIM = "\n§§§\n";
 
-  // Batch texts into ~1200 char chunks to stay fast and safe
   const batches: string[][] = [];
   let current: string[] = [];
   let currentLen = 0;
@@ -210,7 +232,6 @@ async function fetchTranslations(texts: string[], targetLang: string): Promise<R
           if (parts[i]?.trim()) result[orig] = parts[i].trim();
         });
       } else {
-        // Fallback: translate individually if delimiter split drifted
         for (const single of batch) {
           const singleUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(
             targetLang
@@ -235,7 +256,7 @@ async function fetchTranslations(texts: string[], targetLang: string): Promise<R
 async function translateDocument(langCode: string) {
   if (!document.body || isApplying) return;
 
-  const textNodes: { node: Text; orig: string; lead: string; trail: string }[] = [];
+  const textNodes: { node: Text; parent: HTMLElement; orig: string; lead: string; trail: string }[] = [];
   const placeholderEls: { el: HTMLInputElement | HTMLTextAreaElement; orig: string }[] = [];
 
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -254,22 +275,25 @@ async function translateDocument(langCode: string) {
     if (shouldSkipText(trimmed)) continue;
     const lead = origFull.match(/^\s*/)?.[0] ?? "";
     const trail = origFull.match(/\s*$/)?.[0] ?? "";
-    textNodes.push({ node: textNode, orig: trimmed, lead, trail });
+    textNodes.push({ node: textNode, parent, orig: trimmed, lead, trail });
   }
 
-  document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[placeholder], textarea[placeholder]").forEach((el) => {
-    if (isInsideNoTranslate(el)) return;
-    if (!originalPlaceholderMap.has(el)) {
-      const p = el.getAttribute("placeholder") ?? "";
-      if (!shouldSkipText(p)) originalPlaceholderMap.set(el, p);
-    }
-    const orig = originalPlaceholderMap.get(el);
-    if (orig) placeholderEls.push({ el, orig: orig.trim() });
-  });
+  document
+    .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[placeholder], textarea[placeholder]")
+    .forEach((el) => {
+      if (isInsideNoTranslate(el)) return;
+      if (!originalPlaceholderMap.has(el)) {
+        const p = el.getAttribute("placeholder") ?? "";
+        if (!shouldSkipText(p)) originalPlaceholderMap.set(el, p);
+      }
+      const orig = originalPlaceholderMap.get(el);
+      if (orig) placeholderEls.push({ el, orig: orig.trim() });
+    });
 
   if (langCode === "en") {
     isApplying = true;
     try {
+      restoreAllFontSizes();
       for (const { node, orig, lead, trail } of textNodes) {
         const restored = lead + orig + trail;
         if (node.nodeValue !== restored) node.nodeValue = restored;
@@ -298,16 +322,21 @@ async function translateDocument(langCode: string) {
     saveCache(langCode, cache);
   }
 
-  // Abort if user switched language while fetching
   if (activeLangCode !== langCode) return;
 
   isApplying = true;
   try {
-    for (const { node, orig, lead, trail } of textNodes) {
+    for (const { node, parent, orig, lead, trail } of textNodes) {
       const tr = cache[orig];
       if (tr) {
         const nextVal = lead + tr + trail;
         if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+        // Shrink font by 2px if translated text is longer than the English original
+        if (tr.length > orig.length * 1.1) {
+          shrinkFontBy2px(parent);
+        } else {
+          restoreElementFont(parent);
+        }
       }
     }
     for (const { el, orig } of placeholderEls) {
@@ -345,6 +374,9 @@ function ensureObserver() {
 }
 
 export async function applyUserLanguage(lang: LanguageEntry, persist = true): Promise<void> {
+  // Reset any prior -2px adjustments before applying a different language
+  restoreAllFontSizes();
+
   activeLangCode = lang.code;
   document.documentElement.lang = lang.code;
   document.documentElement.dir = lang.rtl ? "rtl" : "ltr";
@@ -361,7 +393,6 @@ export async function applyUserLanguage(lang: LanguageEntry, persist = true): Pr
   await translateDocument(lang.code);
 }
 
-// Auto-apply saved user language across the entire site after React mounts
 if (typeof window !== "undefined") {
   const saved = getSavedUserLanguage();
   activeLangCode = saved.code;
