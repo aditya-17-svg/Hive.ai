@@ -16,6 +16,17 @@ export type FestivalId =
 export interface FestivalColors {
   canvasBg: string;
   headerBg: string;
+  headerFg: string;
+  headerMuted: string;
+  sidebarBg: string;
+  hex1Bg: string;
+  hex1Fg: string;
+  hex2Bg: string;
+  hex2Fg: string;
+  hex3Bg: string;
+  hex3Fg: string;
+  hex4Bg: string;
+  hex4Fg: string;
   cardBg: string;
   border: string;
   accent: string;
@@ -35,14 +46,25 @@ export interface FestivalInfo {
 }
 
 const FESTIVALS: Record<FestivalId, FestivalInfo> = {
-  // Photo 2 — Halloween (#FFB45F, #FF6900, #D94700, #A90000, #4B164C, #641A70, #32113D, #120506)
+  // Photo 2 — Halloween (#FFB45F, #FF6900, #D94700, #A90000, #5E0505, #4B164C, #641A70, #32113D, #120506)
   halloween: {
     id: "halloween",
     label: "Halloween",
     greetings: ["Happy Halloween", "Spooky greetings"],
     light: {
       canvasBg: "#FFA875",
-      headerBg: "#F79B66",
+      headerBg: "#E68249",
+      headerFg: "#120506",
+      headerMuted: "#4B164C",
+      sidebarBg: "#F79660",
+      hex1Bg: "#32113D",
+      hex1Fg: "#FFB45F",
+      hex2Bg: "#D94700",
+      hex2Fg: "#FFF7ED",
+      hex3Bg: "#4B164C",
+      hex3Fg: "#FFE4C7",
+      hex4Bg: "#ECE5F5",
+      hex4Fg: "#32113D",
       cardBg: "#FFFFFF",
       border: "#641A70",
       accent: "#FF6900",
@@ -54,7 +76,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#120506",
-      headerBg: "#1D091F",
+      headerBg: "#050505",
+      headerFg: "#FFB45F",
+      headerMuted: "#D9A8E3",
+      sidebarBg: "#1A071C",
+      hex1Bg: "#32113D",
+      hex1Fg: "#FFB45F",
+      hex2Bg: "#5E0505",
+      hex2Fg: "#FFB45F",
+      hex3Bg: "#4B164C",
+      hex3Fg: "#FFE4C7",
+      hex4Bg: "#641A70",
+      hex4Fg: "#FFF7ED",
       cardBg: "#220B29",
       border: "#641A70",
       accent: "#FF6900",
@@ -73,7 +106,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Merry Christmas", "Happy Holidays", "Season's greetings"],
     light: {
       canvasBg: "#FFECC5",
-      headerBg: "#F7DFB0",
+      headerBg: "#DFBE86",
+      headerFg: "#562400",
+      headerMuted: "#044529",
+      sidebarBg: "#F5DCAC",
+      hex1Bg: "#044529",
+      hex1Fg: "#FFFBE9",
+      hex2Bg: "#8F0500",
+      hex2Fg: "#FFFBE9",
+      hex3Bg: "#562400",
+      hex3Fg: "#FFFBE9",
+      hex4Bg: "#FFFBE9",
+      hex4Fg: "#562400",
       cardBg: "#FFFBE9",
       border: "#044529",
       accent: "#8F0500",
@@ -84,8 +128,19 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       sparkleColors: ["#FFFFFF", "#8F0500", "#044529"],
     },
     dark: {
-      canvasBg: "#032617",
-      headerBg: "#043520",
+      canvasBg: "#04331F",
+      headerBg: "#021F12",
+      headerFg: "#FFFBE9",
+      headerMuted: "#FFECC5",
+      sidebarBg: "#032617",
+      hex1Bg: "#065A36",
+      hex1Fg: "#FFFBE9",
+      hex2Bg: "#8F0500",
+      hex2Fg: "#FFFBE9",
+      hex3Bg: "#562400",
+      hex3Fg: "#FFFBE9",
+      hex4Bg: "#FFECC5",
+      hex4Fg: "#562400",
       cardBg: "#044529",
       border: "#FFECC5",
       accent: "#8F0500",
@@ -104,7 +159,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Happy Diwali", "Wishing you a bright Diwali"],
     light: {
       canvasBg: "#F2C879",
-      headerBg: "#EAB960",
+      headerBg: "#DCA348",
+      headerFg: "#590202",
+      headerMuted: "#8C1F03",
+      sidebarBg: "#EAB960",
+      hex1Bg: "#590202",
+      hex1Fg: "#F2C879",
+      hex2Bg: "#BF0404",
+      hex2Fg: "#FFFBF2",
+      hex3Bg: "#D93D04",
+      hex3Fg: "#FFFBF2",
+      hex4Bg: "#FFF3D6",
+      hex4Fg: "#590202",
       cardBg: "#FFFBF2",
       border: "#D93D04",
       accent: "#BF0404",
@@ -116,7 +182,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#2B0202",
-      headerBg: "#3E0303",
+      headerBg: "#1A0101",
+      headerFg: "#F2C879",
+      headerMuted: "#F28729",
+      sidebarBg: "#380303",
+      hex1Bg: "#590202",
+      hex1Fg: "#F2C879",
+      hex2Bg: "#BF0404",
+      hex2Fg: "#FFFBF2",
+      hex3Bg: "#9C2902",
+      hex3Fg: "#F2C879",
+      hex4Bg: "#F2C879",
+      hex4Fg: "#590202",
       cardBg: "#590202",
       border: "#F28729",
       accent: "#F28729",
@@ -135,7 +212,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Happy Easter", "Wishing you a joyful Easter"],
     light: {
       canvasBg: "#F1D7C4",
-      headerBg: "#E7C7B0",
+      headerBg: "#D9B298",
+      headerFg: "#120D0E",
+      headerMuted: "#7D443A",
+      sidebarBg: "#E8C7B0",
+      hex1Bg: "#264660",
+      hex1Fg: "#FFFBF8",
+      hex2Bg: "#CF3A61",
+      hex2Fg: "#FFFFFF",
+      hex3Bg: "#7D443A",
+      hex3Fg: "#F1D7C4",
+      hex4Bg: "#FFFBF8",
+      hex4Fg: "#120D0E",
       cardBg: "#FFFBF8",
       border: "#CF3A61",
       accent: "#CF3A61",
@@ -147,7 +235,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#1D2C3B",
-      headerBg: "#172431",
+      headerBg: "#111A24",
+      headerFg: "#F1D7C4",
+      headerMuted: "#DF9B46",
+      sidebarBg: "#16222E",
+      hex1Bg: "#264660",
+      hex1Fg: "#F1D7C4",
+      hex2Bg: "#CF3A61",
+      hex2Fg: "#FFFFFF",
+      hex3Bg: "#7D443A",
+      hex3Fg: "#F1D7C4",
+      hex4Bg: "#DF9B46",
+      hex4Fg: "#120D0E",
       cardBg: "#264660",
       border: "#DF9B46",
       accent: "#CF3A61",
@@ -166,7 +265,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Eid Mubarak", "Wishing you a blessed Eid"],
     light: {
       canvasBg: "#EAE7DB",
-      headerBg: "#DDD8C5",
+      headerBg: "#CEC6AD",
+      headerFg: "#073325",
+      headerMuted: "#2F4618",
+      sidebarBg: "#DFDACA",
+      hex1Bg: "#073325",
+      hex1Fg: "#FFFDF7",
+      hex2Bg: "#1E5539",
+      hex2Fg: "#FFFDF7",
+      hex3Bg: "#2F4618",
+      hex3Fg: "#F5EFE0",
+      hex4Bg: "#FFFDF7",
+      hex4Fg: "#073325",
       cardBg: "#FFFDF7",
       border: "#1E5539",
       accent: "#B9A165",
@@ -178,7 +288,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#073325",
-      headerBg: "#0B3E2D",
+      headerBg: "#041F16",
+      headerFg: "#F7F1E1",
+      headerMuted: "#B9A165",
+      sidebarBg: "#092B20",
+      hex1Bg: "#1E5539",
+      hex1Fg: "#F7F1E1",
+      hex2Bg: "#2F4618",
+      hex2Fg: "#F7F1E1",
+      hex3Bg: "#14402A",
+      hex3Fg: "#E7DCBC",
+      hex4Bg: "#B9A165",
+      hex4Fg: "#073325",
       cardBg: "#1E5539",
       border: "#B9A165",
       accent: "#B9A165",
@@ -190,14 +311,25 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
   },
 
-  // Photo 7 — Pongal (#E5A924, #D96523, #9F1F24, #4B6E2A, #DFD0B8, #6E3F1E)
+  // Photo 7 — Pongal (#E5A924, #D96523, #9F1F24, #4B6E2A, #EDE0CC, #6E3F1E)
   pongal: {
     id: "pongal",
     label: "Pongal",
     greetings: ["Happy Pongal", "Wishing you abundance this Pongal"],
     light: {
       canvasBg: "#EDE0CC",
-      headerBg: "#E2D0B6",
+      headerBg: "#D4BD9C",
+      headerFg: "#6E3F1E",
+      headerMuted: "#4B6E2A",
+      sidebarBg: "#E3D2B8",
+      hex1Bg: "#6E3F1E",
+      hex1Fg: "#FFFDF7",
+      hex2Bg: "#D96523",
+      hex2Fg: "#FFFDF7",
+      hex3Bg: "#4B6E2A",
+      hex3Fg: "#FFFDF7",
+      hex4Bg: "#FFFDF7",
+      hex4Fg: "#6E3F1E",
       cardBg: "#FFFDF7",
       border: "#D96523",
       accent: "#E5A924",
@@ -209,7 +341,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#2A170B",
-      headerBg: "#392010",
+      headerBg: "#1B0E06",
+      headerFg: "#F5E7CF",
+      headerMuted: "#E5A924",
+      sidebarBg: "#331C0E",
+      hex1Bg: "#6E3F1E",
+      hex1Fg: "#F5E7CF",
+      hex2Bg: "#9F1F24",
+      hex2Fg: "#FFFDF7",
+      hex3Bg: "#4B6E2A",
+      hex3Fg: "#FFFDF7",
+      hex4Bg: "#E5A924",
+      hex4Fg: "#2A170B",
       cardBg: "#492914",
       border: "#E5A924",
       accent: "#D96523",
@@ -228,7 +371,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Happy Holi", "Wishing you a colorful Holi"],
     light: {
       canvasBg: "#F5D6D6",
-      headerBg: "#FBE5C8",
+      headerBg: "#E0AEBE",
+      headerFg: "#430F71",
+      headerMuted: "#65082A",
+      sidebarBg: "#ECC3CB",
+      hex1Bg: "#430F71",
+      hex1Fg: "#FEFAD2",
+      hex2Bg: "#B31695",
+      hex2Fg: "#FFFFFF",
+      hex3Bg: "#054F4E",
+      hex3Fg: "#FEFAD2",
+      hex4Bg: "#FEFAD2",
+      hex4Fg: "#430F71",
       cardBg: "#FFFDFB",
       border: "#B31695",
       accent: "#F16920",
@@ -240,7 +394,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#1F0635",
-      headerBg: "#2D0B4A",
+      headerBg: "#130321",
+      headerFg: "#FEFAD2",
+      headerMuted: "#F5D6D6",
+      sidebarBg: "#290945",
+      hex1Bg: "#430F71",
+      hex1Fg: "#FEFAD2",
+      hex2Bg: "#65082A",
+      hex2Fg: "#F5D6D6",
+      hex3Bg: "#054F4E",
+      hex3Fg: "#FEFAD2",
+      hex4Bg: "#FCBA38",
+      hex4Fg: "#1F0635",
       cardBg: "#360D59",
       border: "#B31695",
       accent: "#FCBA38",
@@ -259,7 +424,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Happy Hanukkah", "Chag Sameach"],
     light: {
       canvasBg: "#F5EAD8",
-      headerBg: "#EBDCB8",
+      headerBg: "#DECAA9",
+      headerFg: "#1F3B60",
+      headerMuted: "#39567D",
+      sidebarBg: "#EBDCB8",
+      hex1Bg: "#1F3B60",
+      hex1Fg: "#FFFDF9",
+      hex2Bg: "#2E5280",
+      hex2Fg: "#FFFDF9",
+      hex3Bg: "#162B47",
+      hex3Fg: "#F5EAD8",
+      hex4Bg: "#FFFDF9",
+      hex4Fg: "#1F3B60",
       cardBg: "#FFFDF9",
       border: "#1F3B60",
       accent: "#FFC24F",
@@ -271,7 +447,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#12253E",
-      headerBg: "#172E4D",
+      headerBg: "#0A1728",
+      headerFg: "#F5EAD8",
+      headerMuted: "#FFC24F",
+      sidebarBg: "#162D4B",
+      hex1Bg: "#1F3B60",
+      hex1Fg: "#F5EAD8",
+      hex2Bg: "#2B4D7A",
+      hex2Fg: "#FFFDF9",
+      hex3Bg: "#173152",
+      hex3Fg: "#F5EAD8",
+      hex4Bg: "#FFC24F",
+      hex4Fg: "#12253E",
       cardBg: "#1F3B60",
       border: "#FFC24F",
       accent: "#FFC24F",
@@ -290,7 +477,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Happy Makar Sankranti", "Soaring wishes this Sankranti"],
     light: {
       canvasBg: "#FCE3B4",
-      headerBg: "#F7D394",
+      headerBg: "#E8BF78",
+      headerFg: "#7C2D12",
+      headerMuted: "#9A3412",
+      sidebarBg: "#F4D195",
+      hex1Bg: "#7C2D12",
+      hex1Fg: "#FFFDF8",
+      hex2Bg: "#EA580C",
+      hex2Fg: "#FFFFFF",
+      hex3Bg: "#9A3412",
+      hex3Fg: "#FEF3C7",
+      hex4Bg: "#FFFDF8",
+      hex4Fg: "#7C2D12",
       cardBg: "#FFFDF8",
       border: "#EA580C",
       accent: "#F97316",
@@ -302,7 +500,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#1C1427",
-      headerBg: "#281D38",
+      headerBg: "#120C1A",
+      headerFg: "#FEF3C7",
+      headerMuted: "#FDBA74",
+      sidebarBg: "#241933",
+      hex1Bg: "#4B2C5E",
+      hex1Fg: "#FEF3C7",
+      hex2Bg: "#9A3412",
+      hex2Fg: "#FFFDF8",
+      hex3Bg: "#312345",
+      hex3Fg: "#FDBA74",
+      hex4Bg: "#FACC15",
+      hex4Fg: "#1C1427",
       cardBg: "#312345",
       border: "#F97316",
       accent: "#FACC15",
@@ -321,7 +530,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Feliz Día de los Muertos", "Warm wishes this Day of the Dead"],
     light: {
       canvasBg: "#FCD5A8",
-      headerBg: "#F8C289",
+      headerBg: "#E6AE70",
+      headerFg: "#3B0764",
+      headerMuted: "#831843",
+      sidebarBg: "#F5C089",
+      hex1Bg: "#3B0764",
+      hex1Fg: "#FDE68A",
+      hex2Bg: "#BE185D",
+      hex2Fg: "#FFFFFF",
+      hex3Bg: "#C2410C",
+      hex3Fg: "#FFFBF5",
+      hex4Bg: "#FFFBF5",
+      hex4Fg: "#3B0764",
       cardBg: "#FFFBF5",
       border: "#BE185D",
       accent: "#EA580C",
@@ -333,7 +553,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#1E0930",
-      headerBg: "#2A0D42",
+      headerBg: "#130520",
+      headerFg: "#FDE68A",
+      headerMuted: "#FDBA74",
+      sidebarBg: "#280C40",
+      hex1Bg: "#4C1D70",
+      hex1Fg: "#FDE68A",
+      hex2Bg: "#9D174D",
+      hex2Fg: "#FFFBF5",
+      hex3Bg: "#351252",
+      hex3Fg: "#FDBA74",
+      hex4Bg: "#F97316",
+      hex4Fg: "#1E0930",
       cardBg: "#351252",
       border: "#F97316",
       accent: "#EC4899",
@@ -352,7 +583,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     greetings: ["Happy Guru Nanak Jayanti", "Warm Gurpurab wishes"],
     light: {
       canvasBg: "#FBF0D9",
-      headerBg: "#F3E1BC",
+      headerBg: "#E4CC9E",
+      headerFg: "#1E3A5F",
+      headerMuted: "#92400E",
+      sidebarBg: "#F2E0BC",
+      hex1Bg: "#1E3A5F",
+      hex1Fg: "#FEF3C7",
+      hex2Bg: "#D97706",
+      hex2Fg: "#FFFFFF",
+      hex3Bg: "#2D4A73",
+      hex3Fg: "#FEF3C7",
+      hex4Bg: "#FFFDF8",
+      hex4Fg: "#1E3A5F",
       cardBg: "#FFFDF8",
       border: "#D97706",
       accent: "#F59E0B",
@@ -364,7 +606,18 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
     dark: {
       canvasBg: "#132238",
-      headerBg: "#1A2E4B",
+      headerBg: "#0B1524",
+      headerFg: "#FEF3C7",
+      headerMuted: "#FCD34D",
+      sidebarBg: "#182B47",
+      hex1Bg: "#21385A",
+      hex1Fg: "#FEF3C7",
+      hex2Bg: "#B45309",
+      hex2Fg: "#FFFDF8",
+      hex3Bg: "#2D4A73",
+      hex3Fg: "#FEF3C7",
+      hex4Bg: "#FBBF24",
+      hex4Fg: "#132238",
       cardBg: "#21385A",
       border: "#F59E0B",
       accent: "#FBBF24",
@@ -468,12 +721,10 @@ export function detectActiveFestival(
 
 const PumpkinDuoSvg = () => (
   <svg viewBox="0 0 96 56" className="h-12 w-20 drop-shadow-sm" fill="none">
-    {/* Small companion pumpkin right */}
     <path d="M71 21 C71 17, 74 16, 75 18" stroke="#4B164C" strokeWidth="2.6" strokeLinecap="round" />
     <ellipse cx="66" cy="37" rx="10" ry="13" fill="#D94700" />
     <ellipse cx="78" cy="37" rx="10" ry="13" fill="#D94700" />
     <ellipse cx="72" cy="37" rx="10" ry="13.5" fill="#FF6900" />
-    {/* Main carved Jack-o'-lantern left */}
     <path d="M38 14 C38 7, 43 5, 46 9" stroke="#4B164C" strokeWidth="3.5" strokeLinecap="round" />
     <ellipse cx="26" cy="34" rx="15" ry="18" fill="#D94700" />
     <ellipse cx="50" cy="34" rx="15" ry="18" fill="#D94700" />
@@ -531,7 +782,6 @@ const ChristmasRimSvg = () => (
     <circle cx="37" cy="31" r="2.8" fill="#8F0500" />
     <circle cx="51" cy="37" r="2.8" fill="#FFECC5" />
     <circle cx="34" cy="44" r="2.8" fill="#8F0500" />
-    {/* Mini gift box beside tree */}
     <rect x="65" y="40" width="16" height="14" rx="2" fill="#8F0500" />
     <line x1="73" y1="40" x2="73" y2="54" stroke="#FFECC5" strokeWidth="2.2" />
     <line x1="65" y1="47" x2="81" y2="47" stroke="#FFECC5" strokeWidth="2.2" />
@@ -540,14 +790,12 @@ const ChristmasRimSvg = () => (
 
 const DiyaRimSvg = () => (
   <svg viewBox="0 0 88 56" className="h-12 w-20 drop-shadow-sm" fill="none">
-    {/* Main diya */}
     <path d="M38 8 C44 19, 44 27, 38 32 C32 27, 32 19, 38 8 Z" fill="#F28729">
       <animate attributeName="opacity" values="0.85;1;0.85" dur="1.3s" repeatCount="indefinite" />
     </path>
     <path d="M38 15 C41 21, 41 26, 38 30 C35 26, 35 21, 38 15 Z" fill="#F2C879" />
     <path d="M16 35 Q38 43 60 35 Q53 53 38 54 Q23 53 16 35 Z" fill="#BF0404" />
     <path d="M21 36 Q38 42 55 36" stroke="#F2C879" strokeWidth="2.4" strokeLinecap="round" />
-    {/* Small diya beside */}
     <path d="M71 20 C74 26, 74 31, 71 34 C68 31, 68 26, 71 20 Z" fill="#F2C879" />
     <path d="M58 37 Q71 42 84 37 Q79 50 71 51 Q63 50 58 37 Z" fill="#D93D04" />
   </svg>
@@ -565,22 +813,18 @@ const EasterRimSvg = () => (
 
 const EidRimSvg = () => (
   <svg viewBox="0 0 88 58" className="h-12 w-20 drop-shadow-sm" fill="none">
-    {/* Golden Fanous Lantern */}
     <path d="M36 14 L46 8 L56 14 Z" fill="#1E5539" />
     <rect x="35" y="14" width="22" height="28" rx="5" fill="#B9A165" stroke="#073325" strokeWidth="2" />
     <circle cx="46" cy="28" r="6" fill="#FFFBE9" />
     <path d="M38 42 L54 42 L50 50 L42 50 Z" fill="#1E5539" />
-    {/* Crescent Moon */}
     <path d="M72 16 A12 12 0 1 0 72 38 A9 9 0 1 1 72 16 Z" fill="#B9A165" />
   </svg>
 );
 
 const PongalRimSvg = () => (
   <svg viewBox="0 0 88 58" className="h-12 w-20 drop-shadow-sm" fill="none">
-    {/* Sugarcane stalks */}
     <line x1="65" y1="8" x2="55" y2="52" stroke="#4B6E2A" strokeWidth="4" strokeLinecap="round" />
     <line x1="74" y1="12" x2="64" y2="52" stroke="#4B6E2A" strokeWidth="3.5" strokeLinecap="round" />
-    {/* Clay Pongal pot */}
     <path d="M27 21 C29 12, 36 12, 38 17 C41 11, 47 13, 49 21 Z" fill="#FFFDF7" />
     <ellipse cx="38" cy="39" rx="18" ry="15" fill="#D96523" />
     <rect x="26" y="20" width="24" height="6" rx="3" fill="#9F1F24" />
@@ -653,7 +897,6 @@ export const FestivalBackdrop = ({
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-10">
-      {/* Subtle top-right corner decorative motif (like the cobweb in Photo 1) */}
       <div className="absolute right-0 top-0">
         {festival.id === "halloween" ? (
           <CobwebCornerSvg />
@@ -665,7 +908,6 @@ export const FestivalBackdrop = ({
         )}
       </div>
 
-      {/* Delicate Photo 1 sparkle clusters left & right */}
       <div className="hidden md:block absolute left-[14%] top-[56%] opacity-85">
         <SparkleGroup colors={colors.sparkleColors} />
       </div>
@@ -673,7 +915,6 @@ export const FestivalBackdrop = ({
         <SparkleGroup colors={colors.sparkleColors} />
       </div>
 
-      {/* Gentle falling snowflakes specifically for Christmas & subtle particles for Holi/Diwali */}
       {!reduce &&
         (festival.id === "christmas" || festival.id === "holi" || festival.id === "diwali") &&
         [10, 24, 39, 58, 74, 89].map((leftPct, idx) => (
