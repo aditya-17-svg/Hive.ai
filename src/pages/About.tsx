@@ -72,7 +72,7 @@ const About = () => {
               duration: 0.8,
               delay: 0.2
             }} className="relative">
-                <img alt="3D Orange Rings" className="w-full rounded-3xl object-cover aspect-[4/3]" src="/lovable-uploads/5d758149-458c-4711-aee9-d704f3406698.png" />
+                <img alt="3D Orange Rings" className="w-full rounded-3xl object-cover aspect-[4/3]" src="/lovable-upload/5d758149-458c-4711-aee9-d704f3406698.png" />
               </motion.div>
             </div>
 
@@ -145,7 +145,7 @@ Hive was created to solve this gap — to provide the missing control layer that
             }} viewport={{
               once: true
             }} className="relative">
-                <img alt="Glass Sphere" className="w-full rounded-3xl" src="/lovable-uploads/97137d00-d934-4f44-8da3-90d254cbb1d3.png" />
+                <img alt="Glass Sphere" className="w-full rounded-3xl" src="/lovable-upload/97137d00-d934-4f44-8da3-90d254cbb1d3.png" />
               </motion.div>
               <motion.div initial={{
               opacity: 0,
@@ -280,7 +280,7 @@ Hive was created to solve this gap — to provide the missing control layer that
             }} viewport={{
               once: true
             }} className="relative">
-                <img alt="Abstract 3D Shape" className="w-full rounded-3xl object-cover aspect-square" src="/lovable-uploads/11793a48-92cb-46ff-90f3-16b017c43dbf.png" />
+                <img alt="Abstract 3D Shape" className="w-full rounded-3xl object-cover aspect-square" src="/lovable-upload/11793a48-92cb-46ff-90f3-16b017c43dbf.png" />
               </motion.div>
             </div>
           </div>
