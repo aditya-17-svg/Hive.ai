@@ -51,7 +51,6 @@ function buildSwarmTiles(originX: number, originY: number): SwarmTile[] {
       const dx = leftPct - originX;
       const dy = topPct - originY;
       const dist = Math.hypot(dx, dy);
-      // Deterministic tiny jitter so it feels organically like a bee swarm
       const jitter = ((r * 13 + c * 7) % 10) * 0.008;
       const delay = Math.min(0.32, dist * 0.0026 + jitter);
       const rotateStart = (r + c) % 2 === 0 ? -22 : 22;
@@ -85,7 +84,6 @@ const HexSwarmPanel = ({
   const [filter, setFilter] = useState("");
   const [newPin, setNewPin] = useState("");
 
-  // Origin coordinates roughly match the Pinned hex (right-upper) vs Recent Chats hex (left-middle)
   const tiles = useMemo(
     () => (mode === "pinned" ? buildSwarmTiles(68, 34) : buildSwarmTiles(26, 48)),
     [mode]
@@ -115,15 +113,6 @@ const HexSwarmPanel = ({
           exit={{ opacity: 1, transition: { duration: 0.34 } }}
           className="absolute inset-0 z-40 flex flex-col overflow-hidden"
         >
-          {/* Solid backdrop that fades in right as the swarming hexagons finish locking together */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { delay: 0.22, duration: 0.22 } }}
-            exit={{ opacity: 0, transition: { duration: 0.16 } }}
-            style={{ backgroundColor: bgColor }}
-            className="pointer-events-none absolute inset-0"
-          />
-
           {/* Swarm of small parent-colored hexagons radiating across the whole left sidebar */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             {tiles.map((tile) => (
@@ -131,12 +120,12 @@ const HexSwarmPanel = ({
                 key={tile.id}
                 initial={{ scale: 0, opacity: 0, rotate: tile.rotateStart }}
                 animate={{
-                  scale: 1.28,
+                  scale: 1.32,
                   opacity: 1,
                   rotate: 0,
                   transition: {
                     delay: tile.delay,
-                    duration: 0.34,
+                    duration: 0.32,
                     type: "spring",
                     stiffness: 260,
                     damping: 20,
@@ -159,24 +148,32 @@ const HexSwarmPanel = ({
                   aspectRatio: "2 / 1.7320508",
                   clipPath: HEX_CLIP_FLAT,
                   backgroundColor: bgColor,
-                  boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.22)",
                 }}
                 className="absolute origin-center"
               />
             ))}
           </div>
 
+          {/* Seamless solid backdrop fades cleanly over the tiles once the swarm locks in (zero leftover lines) */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { delay: 0.26, duration: 0.18 } }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            style={{ backgroundColor: bgColor }}
+            className="pointer-events-none absolute inset-0 z-[5]"
+          />
+
           {/* Expanded Panel Content */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0, transition: { delay: 0.24, duration: 0.22 } }}
-            exit={{ opacity: 0, y: 8, transition: { duration: 0.14 } }}
+            animate={{ opacity: 1, y: 0, transition: { delay: 0.26, duration: 0.22 } }}
+            exit={{ opacity: 0, y: 8, transition: { duration: 0.12 } }}
             style={{ color: fgColor }}
             className="relative z-10 flex min-h-0 flex-1 flex-col p-4"
           >
             {/* Header */}
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-current/20 pb-3">
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   style={{
                     clipPath: HEX_CLIP_FLAT,
