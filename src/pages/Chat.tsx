@@ -103,8 +103,8 @@ const menuSub = cn(
 const notReady = () => toast("This part of Hive isn't ready yet.");
 
 const sideItem =
-  "flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[13px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/15";
-const sideLabel = "pb-1 font-mono text-[10px] uppercase tracking-widest text-hive-pale";
+  "flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[13px] text-current opacity-90 transition-colors hover:bg-white/15 hover:opacity-100";
+const sideLabel = "pb-1 font-mono text-[10px] uppercase tracking-widest opacity-75";
 
 const ZIG = "mt-[calc(3px_-_var(--hex)*0.433)]";
 const ZAG = `${ZIG} ml-[calc(var(--hex)*0.75_+_6px)]`;
@@ -229,7 +229,6 @@ const Chat = () => {
       return next;
     });
 
-  // Update greeting if festival preview query changes
   useEffect(() => {
     setGreetingBase(
       pickGreeting(activeFestival, undefined, Boolean(festivalOverride))
@@ -419,7 +418,6 @@ const Chat = () => {
       }
       className="relative w-full rounded-2xl border border-hive-tan bg-card p-4 text-left shadow-sm transition-shadow focus-within:shadow-md"
     >
-      {/* Photo-1 style seasonal charms on top-right rim + floating right companion */}
       <FestivalInputAccent festival={activeFestival} />
       <FestivalSideFriend festival={activeFestival} />
 
@@ -637,18 +635,42 @@ const Chat = () => {
 
       <aside
         aria-label="Workspace"
+        style={
+          festColors
+            ? {
+                backgroundColor: festColors.sidebarBg,
+                borderColor: festColors.border,
+              }
+            : undefined
+        }
         className={cn(
-          "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col bg-background transition-[margin,transform] duration-300",
+          "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-border/50 bg-background transition-[margin,transform,background-color] duration-300",
           "fixed lg:static",
           menuOpen
             ? "translate-x-0 lg:ml-0"
             : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground">
+        <div
+          style={
+            festColors
+              ? {
+                  backgroundColor: festColors.headerBg,
+                  borderColor: festColors.border,
+                  color: festColors.headerFg,
+                }
+              : undefined
+          }
+          className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground transition-colors duration-300"
+        >
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
-              style={{ clipPath: HEX_CLIP_POINTY }}
+              style={{
+                clipPath: HEX_CLIP_POINTY,
+                ...(festColors
+                  ? { backgroundColor: festColors.accent, color: festColors.accentFg }
+                  : {}),
+              }}
               className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground"
             >
               <BeeMark className="h-7 w-7" />
@@ -658,17 +680,30 @@ const Chat = () => {
           <button
             aria-label="Hide menu"
             onClick={() => setMenuOpen(false)}
-            className="rounded-lg p-2 text-foreground transition-colors hover:bg-background/60"
+            className="rounded-lg p-2 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
           >
             <PanelLeft size={18} />
           </button>
         </div>
 
         <nav className="flex flex-1 flex-col items-start overflow-y-auto px-3 pb-4 pt-3 [scrollbar-width:none]">
-          <HexCell className="gap-1 bg-primary text-primary-foreground">
+          {/* Hex 1 — New chat / Search / Projects */}
+          <HexCell
+            style={
+              festColors
+                ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
+                : undefined
+            }
+            className="gap-1 bg-primary text-primary-foreground"
+          >
             <button
               onClick={() => fill("")}
-              className="mb-1 flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90"
+              style={
+                festColors
+                  ? { backgroundColor: festColors.accent, color: festColors.accentFg }
+                  : undefined
+              }
+              className="mb-1 flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
             >
               <Plus size={16} />
               New chat
@@ -679,7 +714,7 @@ const Chat = () => {
                 closeOnPhone();
               }}
               aria-current={searching ? "page" : undefined}
-              className={cn(sideItem, searching && "bg-primary-foreground/15")}
+              className={cn(sideItem, searching && "bg-white/15 opacity-100")}
             >
               <Search size={15} />
               Search
@@ -690,10 +725,18 @@ const Chat = () => {
             </button>
           </HexCell>
 
-          <HexCell className={cn(ZAG, "gap-0.5 bg-hive-umber text-primary-foreground")}>
+          {/* Hex 2 — Pinned */}
+          <HexCell
+            style={
+              festColors
+                ? { backgroundColor: festColors.hex2Bg, color: festColors.hex2Fg }
+                : undefined
+            }
+            className={cn(ZAG, "gap-0.5 bg-hive-umber text-primary-foreground")}
+          >
             <p className={sideLabel}>Pinned</p>
             {pinned.length === 0 ? (
-              <p className="px-4 text-center text-xs text-primary-foreground/65">
+              <p className="px-4 text-center text-xs opacity-75">
                 No pinned items yet
               </p>
             ) : (
@@ -706,10 +749,18 @@ const Chat = () => {
             )}
           </HexCell>
 
-          <HexCell className={cn(ZIG, "bg-hive-cocoa px-4 text-primary-foreground")}>
+          {/* Hex 3 — Recent chats */}
+          <HexCell
+            style={
+              festColors
+                ? { backgroundColor: festColors.hex3Bg, color: festColors.hex3Fg }
+                : undefined
+            }
+            className={cn(ZIG, "bg-hive-cocoa px-4 text-primary-foreground")}
+          >
             <p className={sideLabel}>Recent chats</p>
             {recentChats.length === 0 ? (
-              <p className="px-3 text-center text-xs text-primary-foreground/65">
+              <p className="px-3 text-center text-xs opacity-75">
                 No recent chats yet
               </p>
             ) : (
@@ -722,11 +773,20 @@ const Chat = () => {
             )}
           </HexCell>
 
+          {/* Hex 4 — Account / Profile */}
           <HexCell
+            style={
+              festColors
+                ? {
+                    backgroundColor: onAccount ? festColors.accent : festColors.hex4Bg,
+                    color: onAccount ? festColors.accentFg : festColors.hex4Fg,
+                  }
+                : undefined
+            }
             className={cn(
               ZAG,
               "bg-hive-pale text-foreground transition-colors",
-              onAccount ? "bg-accent" : "hover:bg-hive-tan"
+              onAccount ? "bg-accent" : "hover:opacity-95"
             )}
           >
             <DropdownMenu>
@@ -736,7 +796,14 @@ const Chat = () => {
                   aria-label="Open account menu"
                   className="group flex flex-col items-center gap-1 rounded-2xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-110">
+                  <span
+                    style={
+                      festColors
+                        ? { backgroundColor: festColors.hex1Bg, color: festColors.hex1Fg }
+                        : undefined
+                    }
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-110"
+                  >
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -752,14 +819,7 @@ const Chat = () => {
                   <span className="max-w-[130px] truncate text-[13px] font-medium leading-tight">
                     {user && displayName ? displayName : "Personal workspace"}
                   </span>
-                  <span
-                    className={cn(
-                      "text-xs",
-                      onAccount ? "text-accent-foreground/80" : "text-muted-foreground"
-                    )}
-                  >
-                    Free plan
-                  </span>
+                  <span className="text-xs opacity-75">Free plan</span>
                 </button>
               </DropdownMenuTrigger>
 
@@ -902,15 +962,15 @@ const Chat = () => {
       >
         <header
           style={
-            showFestivalTheme && festColors
+            festColors
               ? {
                   backgroundColor: festColors.headerBg,
                   borderColor: festColors.border,
-                  color: festColors.heading,
+                  color: festColors.headerFg,
                 }
               : undefined
           }
-          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground backdrop-blur-sm md:px-6"
+          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-secondary/70 px-4 text-foreground backdrop-blur-sm transition-colors duration-300 md:px-6"
         >
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
@@ -923,17 +983,13 @@ const Chat = () => {
               </button>
             )}
             <span
-              style={
-                showFestivalTheme && festColors ? { color: festColors.muted } : undefined
-              }
+              style={festColors ? { color: festColors.headerMuted } : undefined}
               className="text-muted-foreground"
             >
               Workspace
             </span>
             <span
-              style={
-                showFestivalTheme && festColors ? { color: festColors.muted } : undefined
-              }
+              style={festColors ? { color: festColors.headerMuted } : undefined}
               className="text-muted-foreground"
             >
               /
@@ -945,7 +1001,7 @@ const Chat = () => {
           <div className="flex items-center gap-3">
             <span
               style={
-                showFestivalTheme && festColors
+                festColors
                   ? {
                       backgroundColor: festColors.cardBg,
                       color: festColors.heading,
