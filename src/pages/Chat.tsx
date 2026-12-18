@@ -16,6 +16,7 @@ import {
   Keyboard,
   Layers,
   Lightbulb,
+  Loader2,
   LogIn,
   LogOut,
   MessageSquare,
@@ -58,6 +59,8 @@ import { BeeMark } from "@/components/hive/HiveLogo";
 import HexCell from "@/components/hive/HexCell";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
 import AccountSettingsView from "@/components/hive/AccountSettingsView";
+import ChatMessageCard from "@/components/hive/ChatMessageCard";
+import { askHive, ChatTurn } from "@/lib/hiveEngine";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,8 +71,6 @@ import {
   getSavedUserLanguage,
   resolveLanguage,
 } from "@/lib/i18n";
-import ChatMessageCard from "@/components/hive/ChatMessageCard";
-import { askHive, ChatTurn } from "@/lib/hiveEngine";
 
 const STARTERS = [
   { label: "Brainstorm an idea", icon: Lightbulb, prompt: "Help me brainstorm an idea for " },
@@ -122,6 +123,10 @@ const Chat = () => {
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
+  // Live conversation thread
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [isReplying, setIsReplying] = useState(false);
+
   // Per-user pinned items & recent chats — always empty for new accounts
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
@@ -133,6 +138,7 @@ const Chat = () => {
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const [params, setParams] = useSearchParams();
   const searching = params.get("view") === "search";
@@ -147,6 +153,11 @@ const Chat = () => {
       else next.delete("view");
       return next;
     });
+
+  // Auto-scroll to latest message
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [turns, isReplying]);
 
   // Load this specific account's pinned & recent chats (starts empty for every new account)
   useEffect(() => {
@@ -251,16 +262,27 @@ const Chat = () => {
   };
 
   const fill = (text: string) => {
+    if (!text) setTurns([]);
     setMessage(text);
     closeOnPhone();
     if (searching || onAccount) setView(null);
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  const send = (e: FormEvent) => {
+  const send = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = message.trim();
-    if (!trimmed) return;
+    if (!trimmed || isReplying) return;
+
+    const userTurn: ChatTurn = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+    setTurns((prev) => [...prev, userTurn]);
+    setMessage("");
+    setIsReplying(true);
 
     // Save to this signed-in user's personal Recent Chats list
     if (user?.id) {
@@ -276,7 +298,28 @@ const Chat = () => {
       });
     }
 
-    toast("Hive can't reply yet — answers aren't connected.");
+    try {
+      const res = await askHive({
+        question: trimmed,
+        modelName: model,
+        webSearch,
+        userId: user?.id,
+      });
+      const assistantTurn: ChatTurn = {
+        id: crypto.randomUUID(),
+        interactionId: res.interactionId,
+        role: "assistant",
+        content: res.answer,
+        sources: res.sources,
+        engineUsed: res.engineUsed,
+        createdAt: new Date().toISOString(),
+      };
+      setTurns((prev) => [...prev, assistantTurn]);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Hive failed to answer.");
+    } finally {
+      setIsReplying(false);
+    }
   };
 
   const greetingHeading =
@@ -684,27 +727,59 @@ const Chat = () => {
             <AccountSettingsView onClose={() => setView(null)} />
           </motion.section>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10">
+          <div
+            className={cn(
+              "flex flex-1 flex-col items-center overflow-y-auto px-4",
+              turns.length === 0 ? "justify-center py-10" : "justify-between py-6"
+            )}
+          >
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="flex w-full max-w-[700px] flex-col items-center text-center"
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              className="flex w-full max-w-[760px] flex-col items-center text-center"
             >
-              <motion.span
-                initial={{ scale: 0.6, rotate: -12 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ duration: 0.6, ease: "backOut" }}
-                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale"
-              >
-                <BeeMark className="h-12 w-12" />
-              </motion.span>
-              <h1 className="mb-4 text-[36px] font-semibold leading-none sm:text-[52px]">
-                {greetingHeading}
-              </h1>
-              <p className="mb-8 text-base text-muted-foreground">
-                Ask a question, work through an idea, or start making something.
-              </p>
+              {turns.length === 0 ? (
+                <>
+                  <motion.span
+                    initial={{ scale: 0.6, rotate: -12 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ duration: 0.6, ease: "backOut" }}
+                    className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale"
+                  >
+                    <BeeMark className="h-12 w-12" />
+                  </motion.span>
+                  <h1 className="mb-4 text-[36px] font-semibold leading-none sm:text-[52px]">
+                    {greetingHeading}
+                  </h1>
+                  <p className="mb-8 text-base text-muted-foreground">
+                    Ask a question, search the live web, or teach Hive something new.
+                  </p>
+                </>
+              ) : (
+                <div className="mb-6 flex w-full flex-col gap-4 text-left">
+                  {turns.map((turn, idx) => (
+                    <ChatMessageCard
+                      key={turn.id}
+                      turn={turn}
+                      questionForTurn={idx > 0 ? turns[idx - 1].content : ""}
+                      userId={user?.id}
+                      onUpdated={(id, patch) =>
+                        setTurns((prev) =>
+                          prev.map((t) => (t.id === id ? { ...t, ...patch } : t))
+                        )
+                      }
+                    />
+                  ))}
+                  {isReplying && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 size={14} className="animate-spin text-accent-strong" />
+                      Hive is searching learned memory &amp; the live web…
+                    </div>
+                  )}
+                  <div ref={bottomRef} />
+                </div>
+              )}
 
               <form
                 onSubmit={send}
@@ -715,7 +790,7 @@ const Chat = () => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) send(e);
+                    if (e.key === "Enter" && !e.shiftKey) void send(e);
                   }}
                   rows={2}
                   aria-label="Message"
@@ -887,32 +962,38 @@ const Chat = () => {
                     <button
                       type="submit"
                       aria-label="Send"
-                      disabled={!message.trim()}
+                      disabled={!message.trim() || isReplying}
                       style={{ clipPath: HEX_CLIP_POINTY }}
                       className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:bg-hive-amber focus-visible:bg-hive-amber focus-visible:outline-none disabled:opacity-50"
                     >
-                      <ArrowUp size={18} />
+                      {isReplying ? (
+                        <Loader2 size={17} className="animate-spin" />
+                      ) : (
+                        <ArrowUp size={18} />
+                      )}
                     </button>
                   </div>
                 </div>
               </form>
 
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {STARTERS.map(({ label, icon: Icon, prompt }, i) => (
-                  <motion.button
-                    key={label}
-                    type="button"
-                    onClick={() => fill(prompt)}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary"
-                  >
-                    <Icon size={15} />
-                    {label}
-                  </motion.button>
-                ))}
-              </div>
+              {turns.length === 0 && (
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {STARTERS.map(({ label, icon: Icon, prompt }, i) => (
+                    <motion.button
+                      key={label}
+                      type="button"
+                      onClick={() => fill(prompt)}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium transition-colors hover:bg-secondary"
+                    >
+                      <Icon size={15} />
+                      {label}
+                    </motion.button>
+                  ))}
+                </div>
+              )}
             </motion.div>
           </div>
         )}
