@@ -13,67 +13,367 @@ export type FestivalId =
   | "easter"
   | "hanukkah";
 
+export interface FestivalColors {
+  canvasBg: string;
+  headerBg: string;
+  cardBg: string;
+  border: string;
+  accent: string;
+  accentFg: string;
+  heading: string;
+  muted: string;
+  beeTileBg: string;
+  sparkleColors: [string, string, string];
+}
+
 export interface FestivalInfo {
   id: FestivalId;
   label: string;
   greetings: string[];
+  light: FestivalColors;
+  dark: FestivalColors;
 }
 
 const FESTIVALS: Record<FestivalId, FestivalInfo> = {
-  christmas: {
-    id: "christmas",
-    label: "Christmas",
-    greetings: ["Merry Christmas", "Happy Holidays", "Season's greetings"],
-  },
-  diwali: {
-    id: "diwali",
-    label: "Diwali",
-    greetings: ["Happy Diwali", "Wishing you a bright and joyful Diwali"],
-  },
+  // Photo 2 — Halloween (#FFB45F, #FF6900, #D94700, #A90000, #4B164C, #641A70, #32113D, #120506)
   halloween: {
     id: "halloween",
     label: "Halloween",
     greetings: ["Happy Halloween", "Spooky greetings"],
+    light: {
+      canvasBg: "#FFA875",
+      headerBg: "#F79B66",
+      cardBg: "#FFFFFF",
+      border: "#641A70",
+      accent: "#FF6900",
+      accentFg: "#120506",
+      heading: "#050505",
+      muted: "#4B164C",
+      beeTileBg: "#ECE5F5",
+      sparkleColors: ["#FF6900", "#D94700", "#641A70"],
+    },
+    dark: {
+      canvasBg: "#120506",
+      headerBg: "#1D091F",
+      cardBg: "#220B29",
+      border: "#641A70",
+      accent: "#FF6900",
+      accentFg: "#120506",
+      heading: "#FFB45F",
+      muted: "#D9A8E3",
+      beeTileBg: "#32113D",
+      sparkleColors: ["#FF6900", "#FFB45F", "#A90000"],
+    },
   },
-  holi: {
-    id: "holi",
-    label: "Holi",
-    greetings: ["Happy Holi", "Wishing you a colorful Holi"],
+
+  // Photo 3 — Christmas (#FFFBE9, #8F0500, #044529, #FFECC5, #562400)
+  christmas: {
+    id: "christmas",
+    label: "Christmas",
+    greetings: ["Merry Christmas", "Happy Holidays", "Season's greetings"],
+    light: {
+      canvasBg: "#FFECC5",
+      headerBg: "#F7DFB0",
+      cardBg: "#FFFBE9",
+      border: "#044529",
+      accent: "#8F0500",
+      accentFg: "#FFFBE9",
+      heading: "#562400",
+      muted: "#044529",
+      beeTileBg: "#FFFBE9",
+      sparkleColors: ["#FFFFFF", "#8F0500", "#044529"],
+    },
+    dark: {
+      canvasBg: "#032617",
+      headerBg: "#043520",
+      cardBg: "#044529",
+      border: "#FFECC5",
+      accent: "#8F0500",
+      accentFg: "#FFFBE9",
+      heading: "#FFFBE9",
+      muted: "#FFECC5",
+      beeTileBg: "#562400",
+      sparkleColors: ["#FFFBE9", "#FFECC5", "#8F0500"],
+    },
   },
-  eid: {
-    id: "eid",
-    label: "Eid",
-    greetings: ["Eid Mubarak", "Wishing you a blessed Eid"],
+
+  // Photo 4 — Diwali (#590202, #BF0404, #D93D04, #F28729, #F2C879)
+  diwali: {
+    id: "diwali",
+    label: "Diwali",
+    greetings: ["Happy Diwali", "Wishing you a bright Diwali"],
+    light: {
+      canvasBg: "#F2C879",
+      headerBg: "#EAB960",
+      cardBg: "#FFFBF2",
+      border: "#D93D04",
+      accent: "#BF0404",
+      accentFg: "#FFFBF2",
+      heading: "#590202",
+      muted: "#8C1F03",
+      beeTileBg: "#FFE6B5",
+      sparkleColors: ["#F28729", "#BF0404", "#D93D04"],
+    },
+    dark: {
+      canvasBg: "#2B0202",
+      headerBg: "#3E0303",
+      cardBg: "#590202",
+      border: "#F28729",
+      accent: "#F28729",
+      accentFg: "#2B0202",
+      heading: "#F2C879",
+      muted: "#F4B97B",
+      beeTileBg: "#7D0808",
+      sparkleColors: ["#F2C879", "#F28729", "#BF0404"],
+    },
   },
-  "makar-sankranti": {
-    id: "makar-sankranti",
-    label: "Makar Sankranti",
-    greetings: ["Happy Makar Sankranti", "Wishing you soaring heights this Sankranti"],
-  },
-  "day-of-the-dead": {
-    id: "day-of-the-dead",
-    label: "Día de los Muertos",
-    greetings: ["Feliz Día de los Muertos", "Warm wishes this Day of the Dead"],
-  },
-  pongal: {
-    id: "pongal",
-    label: "Pongal",
-    greetings: ["Happy Pongal", "Wishing you abundance this Pongal"],
-  },
-  "guru-nanak-jayanti": {
-    id: "guru-nanak-jayanti",
-    label: "Guru Nanak Jayanti",
-    greetings: ["Happy Guru Nanak Jayanti", "Warm Gurpurab wishes"],
-  },
+
+  // Photo 5 — Easter (#CF3A61, #120D0E, #7D443A, #264660, #1D2C3B, #F1D7C4, #DF9B46)
   easter: {
     id: "easter",
     label: "Easter",
     greetings: ["Happy Easter", "Wishing you a joyful Easter"],
+    light: {
+      canvasBg: "#F1D7C4",
+      headerBg: "#E7C7B0",
+      cardBg: "#FFFBF8",
+      border: "#CF3A61",
+      accent: "#CF3A61",
+      accentFg: "#FFFFFF",
+      heading: "#120D0E",
+      muted: "#7D443A",
+      beeTileBg: "#FCE9DD",
+      sparkleColors: ["#CF3A61", "#DF9B46", "#264660"],
+    },
+    dark: {
+      canvasBg: "#1D2C3B",
+      headerBg: "#172431",
+      cardBg: "#264660",
+      border: "#DF9B46",
+      accent: "#CF3A61",
+      accentFg: "#FFFFFF",
+      heading: "#F1D7C4",
+      muted: "#DF9B46",
+      beeTileBg: "#7D443A",
+      sparkleColors: ["#CF3A61", "#F1D7C4", "#DF9B46"],
+    },
   },
+
+  // Photo 6 — Eid (#073325, #1E5539, #B9A165, #5E8734, #2F4618)
+  eid: {
+    id: "eid",
+    label: "Eid",
+    greetings: ["Eid Mubarak", "Wishing you a blessed Eid"],
+    light: {
+      canvasBg: "#EAE7DB",
+      headerBg: "#DDD8C5",
+      cardBg: "#FFFDF7",
+      border: "#1E5539",
+      accent: "#B9A165",
+      accentFg: "#073325",
+      heading: "#073325",
+      muted: "#2F4618",
+      beeTileBg: "#E2EBD9",
+      sparkleColors: ["#B9A165", "#5E8734", "#1E5539"],
+    },
+    dark: {
+      canvasBg: "#073325",
+      headerBg: "#0B3E2D",
+      cardBg: "#1E5539",
+      border: "#B9A165",
+      accent: "#B9A165",
+      accentFg: "#073325",
+      heading: "#F7F1E1",
+      muted: "#D6C596",
+      beeTileBg: "#2F4618",
+      sparkleColors: ["#B9A165", "#5E8734", "#F7F1E1"],
+    },
+  },
+
+  // Photo 7 — Pongal (#E5A924, #D96523, #9F1F24, #4B6E2A, #DFD0B8, #6E3F1E)
+  pongal: {
+    id: "pongal",
+    label: "Pongal",
+    greetings: ["Happy Pongal", "Wishing you abundance this Pongal"],
+    light: {
+      canvasBg: "#EDE0CC",
+      headerBg: "#E2D0B6",
+      cardBg: "#FFFDF7",
+      border: "#D96523",
+      accent: "#E5A924",
+      accentFg: "#3D200C",
+      heading: "#6E3F1E",
+      muted: "#4B6E2A",
+      beeTileBg: "#F7E7C4",
+      sparkleColors: ["#E5A924", "#D96523", "#4B6E2A"],
+    },
+    dark: {
+      canvasBg: "#2A170B",
+      headerBg: "#392010",
+      cardBg: "#492914",
+      border: "#E5A924",
+      accent: "#D96523",
+      accentFg: "#FFFDF7",
+      heading: "#F5E7CF",
+      muted: "#E5A924",
+      beeTileBg: "#4B6E2A",
+      sparkleColors: ["#E5A924", "#D96523", "#9F1F24"],
+    },
+  },
+
+  // Photo 8 — Holi (#65082A, #B31695, #F5D6D6, #430F71, #FEFAD2, #F16920, #FCBA38, #56837A, #054F4E)
+  holi: {
+    id: "holi",
+    label: "Holi",
+    greetings: ["Happy Holi", "Wishing you a colorful Holi"],
+    light: {
+      canvasBg: "#F5D6D6",
+      headerBg: "#FBE5C8",
+      cardBg: "#FFFDFB",
+      border: "#B31695",
+      accent: "#F16920",
+      accentFg: "#FFFFFF",
+      heading: "#430F71",
+      muted: "#65082A",
+      beeTileBg: "#FEFAD2",
+      sparkleColors: ["#B31695", "#F16920", "#054F4E"],
+    },
+    dark: {
+      canvasBg: "#1F0635",
+      headerBg: "#2D0B4A",
+      cardBg: "#360D59",
+      border: "#B31695",
+      accent: "#FCBA38",
+      accentFg: "#1F0635",
+      heading: "#FEFAD2",
+      muted: "#F5D6D6",
+      beeTileBg: "#65082A",
+      sparkleColors: ["#FCBA38", "#B31695", "#56837A"],
+    },
+  },
+
+  // Photo 9 — Hanukkah (#FFC24F, #1F3B60, #F5EAD8)
   hanukkah: {
     id: "hanukkah",
     label: "Hanukkah",
     greetings: ["Happy Hanukkah", "Chag Sameach"],
+    light: {
+      canvasBg: "#F5EAD8",
+      headerBg: "#EBDCB8",
+      cardBg: "#FFFDF9",
+      border: "#1F3B60",
+      accent: "#FFC24F",
+      accentFg: "#1F3B60",
+      heading: "#1F3B60",
+      muted: "#39567D",
+      beeTileBg: "#E6EEF8",
+      sparkleColors: ["#FFC24F", "#1F3B60", "#E0A632"],
+    },
+    dark: {
+      canvasBg: "#12253E",
+      headerBg: "#172E4D",
+      cardBg: "#1F3B60",
+      border: "#FFC24F",
+      accent: "#FFC24F",
+      accentFg: "#12253E",
+      heading: "#F5EAD8",
+      muted: "#FFC24F",
+      beeTileBg: "#2B4D7A",
+      sparkleColors: ["#FFC24F", "#F5EAD8", "#60A5FA"],
+    },
+  },
+
+  // Makar Sankranti
+  "makar-sankranti": {
+    id: "makar-sankranti",
+    label: "Makar Sankranti",
+    greetings: ["Happy Makar Sankranti", "Soaring wishes this Sankranti"],
+    light: {
+      canvasBg: "#FCE3B4",
+      headerBg: "#F7D394",
+      cardBg: "#FFFDF8",
+      border: "#EA580C",
+      accent: "#F97316",
+      accentFg: "#FFFFFF",
+      heading: "#7C2D12",
+      muted: "#9A3412",
+      beeTileBg: "#FEF3C7",
+      sparkleColors: ["#F97316", "#EC4899", "#0284C7"],
+    },
+    dark: {
+      canvasBg: "#1C1427",
+      headerBg: "#281D38",
+      cardBg: "#312345",
+      border: "#F97316",
+      accent: "#FACC15",
+      accentFg: "#1C1427",
+      heading: "#FEF3C7",
+      muted: "#FDBA74",
+      beeTileBg: "#4B2C5E",
+      sparkleColors: ["#FACC15", "#F97316", "#EC4899"],
+    },
+  },
+
+  // Day of the Dead (Mexico)
+  "day-of-the-dead": {
+    id: "day-of-the-dead",
+    label: "Día de los Muertos",
+    greetings: ["Feliz Día de los Muertos", "Warm wishes this Day of the Dead"],
+    light: {
+      canvasBg: "#FCD5A8",
+      headerBg: "#F8C289",
+      cardBg: "#FFFBF5",
+      border: "#BE185D",
+      accent: "#EA580C",
+      accentFg: "#FFFFFF",
+      heading: "#3B0764",
+      muted: "#831843",
+      beeTileBg: "#FCE7F3",
+      sparkleColors: ["#EA580C", "#EC4899", "#14B8A6"],
+    },
+    dark: {
+      canvasBg: "#1E0930",
+      headerBg: "#2A0D42",
+      cardBg: "#351252",
+      border: "#F97316",
+      accent: "#EC4899",
+      accentFg: "#FFFFFF",
+      heading: "#FDE68A",
+      muted: "#FDBA74",
+      beeTileBg: "#4C1D70",
+      sparkleColors: ["#F97316", "#EC4899", "#2DD4BF"],
+    },
+  },
+
+  // Guru Nanak Jayanti
+  "guru-nanak-jayanti": {
+    id: "guru-nanak-jayanti",
+    label: "Guru Nanak Jayanti",
+    greetings: ["Happy Guru Nanak Jayanti", "Warm Gurpurab wishes"],
+    light: {
+      canvasBg: "#FBF0D9",
+      headerBg: "#F3E1BC",
+      cardBg: "#FFFDF8",
+      border: "#D97706",
+      accent: "#F59E0B",
+      accentFg: "#1E293B",
+      heading: "#1E3A5F",
+      muted: "#92400E",
+      beeTileBg: "#FEF3C7",
+      sparkleColors: ["#F59E0B", "#D97706", "#1E3A5F"],
+    },
+    dark: {
+      canvasBg: "#132238",
+      headerBg: "#1A2E4B",
+      cardBg: "#21385A",
+      border: "#F59E0B",
+      accent: "#FBBF24",
+      accentFg: "#132238",
+      heading: "#FEF3C7",
+      muted: "#FCD34D",
+      beeTileBg: "#2D4A73",
+      sparkleColors: ["#FBBF24", "#FEF3C7", "#F59E0B"],
+    },
   },
 };
 
@@ -98,11 +398,9 @@ export function detectActiveFestival(
   const m = now.getMonth() + 1;
   const d = now.getDate();
 
-  // Makar Sankranti (Jan 11 – Jan 14) & Pongal (Jan 15 – Jan 18)
   if (inRange(m, d, 1, 11, 1, 14)) return FESTIVALS["makar-sankranti"];
   if (inRange(m, d, 1, 15, 1, 18)) return FESTIVALS.pongal;
 
-  // Holi (2026–2030 lunar dates)
   if (
     (y === 2026 && inRange(m, d, 3, 1, 3, 6)) ||
     (y === 2027 && inRange(m, d, 3, 19, 3, 24)) ||
@@ -113,7 +411,6 @@ export function detectActiveFestival(
     return FESTIVALS.holi;
   }
 
-  // Eid al-Fitr & Eid al-Adha (2026–2029 lunar dates)
   if (
     (y === 2026 && (inRange(m, d, 3, 18, 3, 22) || inRange(m, d, 5, 25, 5, 29))) ||
     (y === 2027 && (inRange(m, d, 3, 8, 3, 12) || inRange(m, d, 5, 15, 5, 19))) ||
@@ -123,7 +420,6 @@ export function detectActiveFestival(
     return FESTIVALS.eid;
   }
 
-  // Easter (2026–2029)
   if (
     (y === 2026 && inRange(m, d, 4, 1, 4, 7)) ||
     (y === 2027 && inRange(m, d, 3, 25, 3, 30)) ||
@@ -133,7 +429,6 @@ export function detectActiveFestival(
     return FESTIVALS.easter;
   }
 
-  // Diwali (2026–2030)
   if (
     (y === 2026 && inRange(m, d, 11, 5, 11, 11)) ||
     (y === 2027 && inRange(m, d, 10, 26, 10, 30)) ||
@@ -144,13 +439,9 @@ export function detectActiveFestival(
     return FESTIVALS.diwali;
   }
 
-  // Halloween (Oct 20 – Oct 31)
   if (inRange(m, d, 10, 20, 10, 31)) return FESTIVALS.halloween;
-
-  // Day of the Dead (Nov 1 – Nov 3)
   if (inRange(m, d, 11, 1, 11, 3)) return FESTIVALS["day-of-the-dead"];
 
-  // Guru Nanak Jayanti (2026–2029)
   if (
     (y === 2026 && inRange(m, d, 11, 22, 11, 26)) ||
     (y === 2027 && inRange(m, d, 11, 12, 11, 16)) ||
@@ -160,7 +451,6 @@ export function detectActiveFestival(
     return FESTIVALS["guru-nanak-jayanti"];
   }
 
-  // Hanukkah (2026–2029)
   if (
     (y === 2026 && inRange(m, d, 12, 4, 12, 12)) ||
     (y === 2027 && inRange(m, d, 12, 25, 1, 1)) ||
@@ -170,233 +460,234 @@ export function detectActiveFestival(
     return FESTIVALS.hanukkah;
   }
 
-  // Christmas (Dec 13 – Dec 27)
   if (inRange(m, d, 12, 13, 12, 27)) return FESTIVALS.christmas;
-
   return null;
 }
 
-/* ---------- Reusable Miniature SVG Charms ---------- */
+/* ---------- Custom SVG Festival Art (Photo 1 style!) ---------- */
 
-const PumpkinSvg = ({ className = "h-9 w-9" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <path d="M31 15 C31 9, 36 7, 38 11" stroke="#4D7C0F" strokeWidth="4" strokeLinecap="round" />
-    <ellipse cx="22" cy="36" rx="13" ry="18" fill="#EA580C" />
-    <ellipse cx="42" cy="36" rx="13" ry="18" fill="#EA580C" />
-    <ellipse cx="32" cy="37" rx="14" ry="19" fill="#F97316" />
-    <polygon points="23,31 27,26 30,31" fill="#FEF08A" />
-    <polygon points="34,31 37,26 41,31" fill="#FEF08A" />
-    <path d="M22 41 Q27 46 32 42 Q37 46 42 41 Q37 49 32 47 Q27 49 22 41 Z" fill="#FEF08A" />
+const PumpkinDuoSvg = () => (
+  <svg viewBox="0 0 96 56" className="h-12 w-20 drop-shadow-sm" fill="none">
+    {/* Small companion pumpkin right */}
+    <path d="M71 21 C71 17, 74 16, 75 18" stroke="#4B164C" strokeWidth="2.6" strokeLinecap="round" />
+    <ellipse cx="66" cy="37" rx="10" ry="13" fill="#D94700" />
+    <ellipse cx="78" cy="37" rx="10" ry="13" fill="#D94700" />
+    <ellipse cx="72" cy="37" rx="10" ry="13.5" fill="#FF6900" />
+    {/* Main carved Jack-o'-lantern left */}
+    <path d="M38 14 C38 7, 43 5, 46 9" stroke="#4B164C" strokeWidth="3.5" strokeLinecap="round" />
+    <ellipse cx="26" cy="34" rx="15" ry="18" fill="#D94700" />
+    <ellipse cx="50" cy="34" rx="15" ry="18" fill="#D94700" />
+    <ellipse cx="38" cy="35" rx="16" ry="19" fill="#FF6900" />
+    <polygon points="28,30 33,24 36,30" fill="#120506" />
+    <polygon points="40,30 44,24 48,30" fill="#120506" />
+    <polygon points="36,35 38,32 40,35" fill="#120506" />
+    <path d="M26 39 Q32 45 38 41 Q44 45 50 39 Q44 48 38 46 Q32 48 26 39 Z" fill="#120506" />
   </svg>
 );
 
-const ChristmasTreeSvg = ({ className = "h-10 w-10" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <rect x="28" y="49" width="8" height="10" rx="2" fill="#78350F" />
-    <polygon points="32,12 14,34 50,34" fill="#15803D" />
-    <polygon points="32,21 11,43 53,43" fill="#166534" />
-    <polygon points="32,30 9,51 55,51" fill="#14532D" />
-    <polygon points="32,5 34.2,10.2 39.8,10.6 35.5,14.2 36.8,19.6 32,16.7 27.2,19.6 28.5,14.2 24.2,10.6 29.8,10.2" fill="#FACC15" />
-    <circle cx="26" cy="31" r="2.6" fill="#EF4444" />
-    <circle cx="38" cy="38" r="2.6" fill="#FACC15" />
-    <circle cx="24" cy="45" r="2.6" fill="#38BDF8" />
-    <circle cx="40" cy="47" r="2.6" fill="#EF4444" />
+const BatSvg = () => (
+  <svg viewBox="0 0 64 36" className="h-8 w-12" fill="none">
+    <path
+      d="M32 14 C28 11, 20 8, 6 12 C12 18, 13 24, 18 26 C21 22, 26 23, 32 27 C38 23, 43 22, 46 26 C51 24, 52 18, 58 12 C44 8, 36 11, 32 14 Z"
+      fill="#4B164C"
+    />
+    <polygon points="28,12 29,6 31,11" fill="#4B164C" />
+    <polygon points="36,12 35,6 33,11" fill="#4B164C" />
+    <circle cx="29.5" cy="15.5" r="1.2" fill="#FFB45F" />
+    <circle cx="34.5" cy="15.5" r="1.2" fill="#FFB45F" />
   </svg>
 );
 
-const DiyaSvg = ({ className = "h-9 w-9" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <path d="M32 10 C38 20, 38 28, 32 32 C26 28, 26 20, 32 10 Z" fill="#F59E0B">
-      <animate attributeName="opacity" values="0.85;1;0.85" dur="1.4s" repeatCount="indefinite" />
+const GhostSvg = () => (
+  <svg viewBox="0 0 48 56" className="h-11 w-9 drop-shadow-sm" fill="none">
+    <path
+      d="M24 6 C13 6, 8 15, 8 26 L8 46 Q13 42 16 46 Q20 50 24 46 Q28 50 32 46 Q35 42 40 46 L40 26 C40 15, 35 6, 24 6 Z"
+      fill="#F5F3FF"
+      stroke="#641A70"
+      strokeWidth="1.8"
+    />
+    <circle cx="19" cy="24" r="2.2" fill="#32113D" />
+    <circle cx="29" cy="24" r="2.2" fill="#32113D" />
+    <ellipse cx="24" cy="30" rx="2" ry="2.4" fill="#641A70" fillOpacity="0.45" />
+  </svg>
+);
+
+const CobwebCornerSvg = () => (
+  <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-45" fill="none">
+    <path d="M120 0 L20 0 M120 0 L35 45 M120 0 L68 82 M120 0 L105 110" stroke="#641A70" strokeWidth="1.2" />
+    <path d="M90 0 Q85 18 70 28 Q56 42 42 45" stroke="#641A70" strokeWidth="1.1" />
+    <path d="M62 0 Q60 32 40 52 Q24 68 8 76" stroke="#641A70" strokeWidth="1.1" />
+    <path d="M36 0 Q38 46 14 74" stroke="#641A70" strokeWidth="1.1" />
+  </svg>
+);
+
+const ChristmasRimSvg = () => (
+  <svg viewBox="0 0 88 58" className="h-12 w-20 drop-shadow-sm" fill="none">
+    <rect x="40" y="45" width="8" height="10" rx="2" fill="#562400" />
+    <polygon points="44,12 24,33 64,33" fill="#044529" />
+    <polygon points="44,21 20,42 68,42" fill="#044529" />
+    <polygon points="44,29 17,49 71,49" fill="#033620" />
+    <polygon points="44,4 46,9.5 52,10 47.5,13.8 49,19.5 44,16.5 39,19.5 40.5,13.8 36,10 42,9.5" fill="#FFECC5" />
+    <circle cx="37" cy="31" r="2.8" fill="#8F0500" />
+    <circle cx="51" cy="37" r="2.8" fill="#FFECC5" />
+    <circle cx="34" cy="44" r="2.8" fill="#8F0500" />
+    {/* Mini gift box beside tree */}
+    <rect x="65" y="40" width="16" height="14" rx="2" fill="#8F0500" />
+    <line x1="73" y1="40" x2="73" y2="54" stroke="#FFECC5" strokeWidth="2.2" />
+    <line x1="65" y1="47" x2="81" y2="47" stroke="#FFECC5" strokeWidth="2.2" />
+  </svg>
+);
+
+const DiyaRimSvg = () => (
+  <svg viewBox="0 0 88 56" className="h-12 w-20 drop-shadow-sm" fill="none">
+    {/* Main diya */}
+    <path d="M38 8 C44 19, 44 27, 38 32 C32 27, 32 19, 38 8 Z" fill="#F28729">
+      <animate attributeName="opacity" values="0.85;1;0.85" dur="1.3s" repeatCount="indefinite" />
     </path>
-    <path d="M32 16 C35 22, 35 27, 32 30 C29 27, 29 22, 32 16 Z" fill="#FEF08A" />
-    <path d="M12 36 Q32 43 52 36 Q46 53 32 54 Q18 53 12 36 Z" fill="#B45309" />
-    <path d="M16 37 Q32 42 48 37" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M38 15 C41 21, 41 26, 38 30 C35 26, 35 21, 38 15 Z" fill="#F2C879" />
+    <path d="M16 35 Q38 43 60 35 Q53 53 38 54 Q23 53 16 35 Z" fill="#BF0404" />
+    <path d="M21 36 Q38 42 55 36" stroke="#F2C879" strokeWidth="2.4" strokeLinecap="round" />
+    {/* Small diya beside */}
+    <path d="M71 20 C74 26, 74 31, 71 34 C68 31, 68 26, 71 20 Z" fill="#F2C879" />
+    <path d="M58 37 Q71 42 84 37 Q79 50 71 51 Q63 50 58 37 Z" fill="#D93D04" />
   </svg>
 );
 
-const KiteSvg = ({ className = "h-10 w-10" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <polygon points="32,8 52,28 32,48 12,28" fill="#F97316" />
-    <polygon points="32,8 52,28 32,28" fill="#FACC15" />
-    <polygon points="32,28 12,28 32,48" fill="#EC4899" />
-    <path d="M32 48 Q26 55 34 60" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+const EasterRimSvg = () => (
+  <svg viewBox="0 0 88 56" className="h-12 w-20 drop-shadow-sm" fill="none">
+    <path d="M32 12 C42 12, 47 28, 47 38 C47 48, 40 53, 32 53 C24 53, 17 48, 17 38 C17 28, 22 12, 32 12 Z" fill="#CF3A61" />
+    <path d="M18 33 L25 28 L32 33 L39 28 L46 33" stroke="#F1D7C4" strokeWidth="2.8" strokeLinecap="round" />
+    <path d="M59 18 C67 18, 72 31, 72 40 C72 48, 66 53, 59 53 C52 53, 46 48, 46 40 C46 31, 51 18, 59 18 Z" fill="#DF9B46" />
+    <circle cx="55" cy="36" r="2.6" fill="#264660" />
+    <circle cx="63" cy="41" r="2.6" fill="#F1D7C4" />
   </svg>
 );
 
-const PongalPotSvg = ({ className = "h-10 w-10" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <path d="M22 22 C24 14, 30 14, 32 19 C34 13, 40 14, 42 22 Z" fill="#FFFBEB" />
-    <ellipse cx="32" cy="40" rx="17" ry="15" fill="#C2410C" />
-    <rect x="21" y="21" width="22" height="6" rx="3" fill="#9A3412" />
-    <path d="M17 38 Q32 44 47 38" stroke="#FACC15" strokeWidth="3" strokeDasharray="4 4" />
+const EidRimSvg = () => (
+  <svg viewBox="0 0 88 58" className="h-12 w-20 drop-shadow-sm" fill="none">
+    {/* Golden Fanous Lantern */}
+    <path d="M36 14 L46 8 L56 14 Z" fill="#1E5539" />
+    <rect x="35" y="14" width="22" height="28" rx="5" fill="#B9A165" stroke="#073325" strokeWidth="2" />
+    <circle cx="46" cy="28" r="6" fill="#FFFBE9" />
+    <path d="M38 42 L54 42 L50 50 L42 50 Z" fill="#1E5539" />
+    {/* Crescent Moon */}
+    <path d="M72 16 A12 12 0 1 0 72 38 A9 9 0 1 1 72 16 Z" fill="#B9A165" />
   </svg>
 );
 
-const LanternSvg = ({ className = "h-10 w-10" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <line x1="32" y1="4" x2="32" y2="14" stroke="#D97706" strokeWidth="2.5" />
-    <path d="M22 20 L32 13 L42 20 Z" fill="#B45309" />
-    <rect x="21" y="20" width="22" height="26" rx="5" fill="#F59E0B" fillOpacity="0.88" stroke="#92400E" strokeWidth="2" />
-    <circle cx="32" cy="33" r="6" fill="#FEF08A" />
-    <path d="M24 46 L40 46 L35 53 L29 53 Z" fill="#B45309" />
+const PongalRimSvg = () => (
+  <svg viewBox="0 0 88 58" className="h-12 w-20 drop-shadow-sm" fill="none">
+    {/* Sugarcane stalks */}
+    <line x1="65" y1="8" x2="55" y2="52" stroke="#4B6E2A" strokeWidth="4" strokeLinecap="round" />
+    <line x1="74" y1="12" x2="64" y2="52" stroke="#4B6E2A" strokeWidth="3.5" strokeLinecap="round" />
+    {/* Clay Pongal pot */}
+    <path d="M27 21 C29 12, 36 12, 38 17 C41 11, 47 13, 49 21 Z" fill="#FFFDF7" />
+    <ellipse cx="38" cy="39" rx="18" ry="15" fill="#D96523" />
+    <rect x="26" y="20" width="24" height="6" rx="3" fill="#9F1F24" />
+    <path d="M22 37 Q38 43 54 37" stroke="#E5A924" strokeWidth="3" strokeDasharray="4 4" />
   </svg>
 );
 
-const SugarSkullSvg = ({ className = "h-9 w-9" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <path d="M16 28 C16 14, 48 14, 48 28 C48 37, 43 41, 42 46 L42 52 L22 52 L22 46 C21 41, 16 37, 16 28 Z" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
-    <circle cx="25" cy="30" r="5" fill="#EC4899" />
-    <circle cx="39" cy="30" r="5" fill="#14B8A6" />
-    <polygon points="32,35 29,40 35,40" fill="#F59E0B" />
-    <line x1="26" y1="46" x2="38" y2="46" stroke="#78350F" strokeWidth="2" strokeLinecap="round" />
-    <circle cx="32" cy="21" r="3" fill="#F97316" />
+const HoliRimSvg = () => (
+  <svg viewBox="0 0 88 56" className="h-12 w-20 drop-shadow-sm" fill="none">
+    <circle cx="28" cy="30" r="14" fill="#B31695" fillOpacity="0.9" />
+    <circle cx="47" cy="24" r="13" fill="#FCBA38" fillOpacity="0.92" />
+    <circle cx="58" cy="37" r="12" fill="#054F4E" fillOpacity="0.88" />
+    <circle cx="40" cy="40" r="11" fill="#F16920" fillOpacity="0.9" />
+    <circle cx="15" cy="43" r="4.5" fill="#430F71" />
+    <circle cx="74" cy="24" r="4.5" fill="#B31695" />
   </svg>
 );
 
-const EasterEggSvg = ({ className = "h-9 w-9" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <path d="M32 10 C44 10, 50 28, 50 40 C50 51, 42 56, 32 56 C22 56, 14 51, 14 40 C14 28, 20 10, 32 10 Z" fill="#F9A8D4" />
-    <path d="M16 34 L24 29 L32 34 L40 29 L48 34" stroke="#FEF08A" strokeWidth="3.5" strokeLinecap="round" />
-    <circle cx="25" cy="43" r="3" fill="#93C5FD" />
-    <circle cx="39" cy="43" r="3" fill="#86EFAC" />
-  </svg>
-);
-
-const MenorahSvg = ({ className = "h-10 w-10" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <path d="M32 16 L32 54 M22 54 L42 54" stroke="#2563EB" strokeWidth="3.2" strokeLinecap="round" />
-    <path d="M12 24 C12 38, 52 38, 52 24" stroke="#2563EB" strokeWidth="2.8" fill="none" />
-    <path d="M20 24 C20 33, 44 33, 44 24" stroke="#2563EB" strokeWidth="2.8" fill="none" />
-    {[12, 20, 32, 44, 52].map((cx) => (
-      <circle key={cx} cx={cx} cy={cx === 32 ? 12 : 20} r="2.6" fill="#FACC15">
+const HanukkahRimSvg = () => (
+  <svg viewBox="0 0 88 58" className="h-12 w-20 drop-shadow-sm" fill="none">
+    <path d="M44 16 L44 52 M32 52 L56 52" stroke="#1F3B60" strokeWidth="3.2" strokeLinecap="round" />
+    <path d="M18 24 C18 39, 70 39, 70 24" stroke="#1F3B60" strokeWidth="2.8" fill="none" />
+    <path d="M28 24 C28 34, 60 34, 60 24" stroke="#1F3B60" strokeWidth="2.8" fill="none" />
+    {[18, 28, 44, 60, 70].map((cx) => (
+      <circle key={cx} cx={cx} cy={cx === 44 ? 11 : 19} r="3" fill="#FFC24F">
         <animate attributeName="opacity" values="0.7;1;0.7" dur="1.3s" repeatCount="indefinite" />
       </circle>
     ))}
   </svg>
 );
 
-const HoliSplashSvg = ({ className = "h-9 w-9" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <circle cx="24" cy="28" r="11" fill="#EC4899" fillOpacity="0.82" />
-    <circle cx="40" cy="26" r="10" fill="#FACC15" fillOpacity="0.85" />
-    <circle cx="33" cy="40" r="11" fill="#06B6D4" fillOpacity="0.8" />
-    <circle cx="17" cy="44" r="5" fill="#A855F7" fillOpacity="0.85" />
-    <circle cx="48" cy="41" r="4.5" fill="#22C55E" fillOpacity="0.85" />
+const KiteRimSvg = () => (
+  <svg viewBox="0 0 88 56" className="h-12 w-20 drop-shadow-sm" fill="none">
+    <polygon points="44,6 64,26 44,46 24,26" fill="#F97316" />
+    <polygon points="44,6 64,26 44,26" fill="#FACC15" />
+    <polygon points="44,26 24,26 44,46" fill="#EC4899" />
+    <path d="M44 46 Q37 52 46 56" stroke="#7C2D12" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 
-const GoldenLampSvg = ({ className = "h-9 w-9" }: { className?: string }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none">
-    <circle cx="32" cy="24" r="14" fill="#FACC15" fillOpacity="0.22" />
-    <path d="M32 12 C37 20, 37 27, 32 31 C27 27, 27 20, 32 12 Z" fill="#F59E0B" />
-    <path d="M16 36 Q32 42 48 36 L42 50 L22 50 Z" fill="#D97706" />
+const SkullRimSvg = () => (
+  <svg viewBox="0 0 88 56" className="h-12 w-20 drop-shadow-sm" fill="none">
+    <circle cx="24" cy="39" r="9" fill="#F97316" />
+    <circle cx="64" cy="39" r="9" fill="#FACC15" />
+    <path d="M30 26 C30 12, 58 12, 58 26 C58 35, 53 39, 52 45 L52 50 L36 50 L36 45 C35 39, 30 35, 30 26 Z" fill="#FFFBF5" stroke="#BE185D" strokeWidth="2" />
+    <circle cx="38" cy="27" r="4.5" fill="#EC4899" />
+    <circle cx="50" cy="27" r="4.5" fill="#14B8A6" />
+    <polygon points="44,32 41,37 47,37" fill="#F97316" />
   </svg>
 );
 
-/* ---------- Ambient Particle Config per Festival ---------- */
-const PARTICLE_COLORS: Record<FestivalId, string[]> = {
-  christmas: ["#FFFFFF", "#E0F2FE", "#FDE68A"],
-  diwali: ["#FACC15", "#F97316", "#FEF08A"],
-  halloween: ["#F97316", "#A855F7", "#FACC15"],
-  holi: ["#EC4899", "#FACC15", "#06B6D4", "#22C55E", "#A855F7"],
-  eid: ["#FACC15", "#FDE68A", "#38BDF8"],
-  "makar-sankranti": ["#F97316", "#FACC15", "#EC4899", "#06B6D4"],
-  "day-of-the-dead": ["#F97316", "#EC4899", "#FACC15", "#14B8A6"],
-  pongal: ["#F59E0B", "#22C55E", "#FDE68A"],
-  "guru-nanak-jayanti": ["#FACC15", "#F59E0B", "#FEF08A"],
-  easter: ["#F9A8D4", "#93C5FD", "#86EFAC", "#FDE68A"],
-  hanukkah: ["#60A5FA", "#FACC15", "#DBEAFE"],
-};
+const SparkleGroup = ({ colors }: { colors: [string, string, string] }) => (
+  <svg viewBox="0 0 56 44" className="h-10 w-12" fill="none">
+    <path d="M28 4 L30.5 11.5 L38 14 L30.5 16.5 L28 24 L25.5 16.5 L18 14 L25.5 11.5 Z" fill={colors[0]} />
+    <path d="M12 22 L13.6 26.4 L18 28 L13.6 29.6 L12 34 L10.4 29.6 L6 28 L10.4 26.4 Z" fill={colors[1]} />
+    <circle cx="42" cy="28" r="2.2" fill={colors[2]} />
+  </svg>
+);
 
-const PARTICLES = [
-  { left: "8%", delay: 0, dur: 9, size: 6 },
-  { left: "18%", delay: 2.2, dur: 11, size: 5 },
-  { left: "31%", delay: 1.1, dur: 10, size: 7 },
-  { left: "47%", delay: 3.4, dur: 12, size: 5 },
-  { left: "63%", delay: 0.7, dur: 9.5, size: 6 },
-  { left: "76%", delay: 2.8, dur: 11.5, size: 7 },
-  { left: "88%", delay: 1.6, dur: 10.5, size: 6 },
-  { left: "94%", delay: 4.0, dur: 9, size: 5 },
-];
-
-/** Top-right corner seasonal emblem + subtle floating particles across the chat canvas. */
-export const FestivalBackdrop = ({ festival }: { festival: FestivalInfo | null }) => {
+/** Corner ornament + gentle ambient snowflakes/particles across the chat canvas (Photo 1 style). */
+export const FestivalBackdrop = ({
+  festival,
+  colors,
+}: {
+  festival: FestivalInfo | null;
+  colors: FestivalColors | null;
+}) => {
   const reduce = useReducedMotion();
-  if (!festival) return null;
-
-  const colors = PARTICLE_COLORS[festival.id];
-
-  const renderTopRight = () => {
-    switch (festival.id) {
-      case "christmas":
-        return (
-          <div className="flex items-center gap-2">
-            <ChristmasTreeSvg className="h-12 w-12 drop-shadow-sm" />
-          </div>
-        );
-      case "halloween":
-        return <PumpkinSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "diwali":
-        return <DiyaSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "holi":
-        return <HoliSplashSvg className="h-12 w-12" />;
-      case "eid":
-        return <LanternSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "makar-sankranti":
-        return <KiteSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "pongal":
-        return <PongalPotSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "day-of-the-dead":
-        return <SugarSkullSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "guru-nanak-jayanti":
-        return <GoldenLampSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "easter":
-        return <EasterEggSvg className="h-12 w-12 drop-shadow-sm" />;
-      case "hanukkah":
-        return <MenorahSvg className="h-12 w-12 drop-shadow-sm" />;
-    }
-  };
+  if (!festival || !colors) return null;
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-10">
-      {/* Top-right festival decoration */}
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 0.92, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="absolute right-4 top-3 flex flex-col items-end gap-1"
-      >
-        {renderTopRight()}
-      </motion.div>
+      {/* Subtle top-right corner decorative motif (like the cobweb in Photo 1) */}
+      <div className="absolute right-0 top-0">
+        {festival.id === "halloween" ? (
+          <CobwebCornerSvg />
+        ) : (
+          <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-25" fill="none">
+            <circle cx="110" cy="10" r="55" stroke={colors.border} strokeWidth="1.5" strokeDasharray="5 5" />
+            <circle cx="110" cy="10" r="34" stroke={colors.accent} strokeWidth="1.5" />
+          </svg>
+        )}
+      </div>
 
-      {/* Gentle ambient falling/drifting seasonal particles */}
+      {/* Delicate Photo 1 sparkle clusters left & right */}
+      <div className="hidden md:block absolute left-[14%] top-[56%] opacity-85">
+        <SparkleGroup colors={colors.sparkleColors} />
+      </div>
+      <div className="hidden md:block absolute right-[13%] top-[24%] opacity-85">
+        <SparkleGroup colors={colors.sparkleColors} />
+      </div>
+
+      {/* Gentle falling snowflakes specifically for Christmas & subtle particles for Holi/Diwali */}
       {!reduce &&
-        PARTICLES.map((p, idx) => (
+        (festival.id === "christmas" || festival.id === "holi" || festival.id === "diwali") &&
+        [10, 24, 39, 58, 74, 89].map((leftPct, idx) => (
           <motion.span
-            key={idx}
-            initial={{ y: -16, opacity: 0 }}
-            animate={{
-              y: ["0vh", "92vh"],
-              x: [0, idx % 2 === 0 ? 18 : -18, 0],
-              opacity: [0, 0.7, 0.7, 0],
-            }}
-            transition={{
-              duration: p.dur,
-              delay: p.delay,
-              repeat: Infinity,
-              ease: "linear",
-            }}
+            key={leftPct}
+            initial={{ y: -12, opacity: 0 }}
+            animate={{ y: ["0vh", "90vh"], x: [0, idx % 2 ? -14 : 14, 0], opacity: [0, 0.75, 0.75, 0] }}
+            transition={{ duration: 9 + idx * 1.1, delay: idx * 1.3, repeat: Infinity, ease: "linear" }}
             className="absolute top-0 rounded-full"
             style={{
-              left: p.left,
-              width: p.size,
-              height: p.size,
-              backgroundColor: colors[idx % colors.length],
-              boxShadow:
-                festival.id === "christmas"
-                  ? "0 0 6px rgba(255,255,255,0.8)"
-                  : undefined,
+              left: `${leftPct}%`,
+              width: festival.id === "christmas" ? 6 : 5,
+              height: festival.id === "christmas" ? 6 : 5,
+              backgroundColor: colors.sparkleColors[idx % 3],
             }}
           />
         ))}
@@ -404,34 +695,84 @@ export const FestivalBackdrop = ({ festival }: { festival: FestivalInfo | null }
   );
 };
 
-/** Small seasonal charm perched cleanly at the bottom-left corner of the chat bar near Attach. */
+/** Playful floater perched to the top-left of the greeting (like the purple bat in Photo 1). */
+export const FestivalGreetingAccent = ({ festival }: { festival: FestivalInfo | null }) => {
+  const reduce = useReducedMotion();
+  if (!festival) return null;
+
+  return (
+    <motion.span
+      aria-hidden="true"
+      animate={reduce ? undefined : { y: [0, -5, 0] }}
+      transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+      className="pointer-events-none absolute -left-10 -top-6 hidden sm:inline-block select-none"
+    >
+      {festival.id === "halloween" ? (
+        <BatSvg />
+      ) : festival.id === "eid" ? (
+        <svg viewBox="0 0 40 40" className="h-8 w-8" fill="none">
+          <path d="M24 8 A12 12 0 1 0 24 32 A9 9 0 1 1 24 8 Z" fill="#B9A165" />
+        </svg>
+      ) : (
+        <SparkleGroup colors={festival.light.sparkleColors} />
+      )}
+    </motion.span>
+  );
+};
+
+/** Right-side floating friend beside the chat box (like the cute white ghost in Photo 1). */
+export const FestivalSideFriend = ({ festival }: { festival: FestivalInfo | null }) => {
+  const reduce = useReducedMotion();
+  if (!festival) return null;
+
+  return (
+    <motion.span
+      aria-hidden="true"
+      animate={reduce ? undefined : { y: [0, -7, 0] }}
+      transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
+      className="pointer-events-none absolute -right-14 -top-10 hidden md:inline-block select-none"
+    >
+      {festival.id === "halloween" ? (
+        <GhostSvg />
+      ) : festival.id === "christmas" ? (
+        <svg viewBox="0 0 40 40" className="h-9 w-9" fill="none">
+          <path d="M20 4 L20 36 M4 20 L36 20 M9 9 L31 31 M31 9 L9 31" stroke="#FFFBE9" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <SparkleGroup colors={festival.light.sparkleColors} />
+      )}
+    </motion.span>
+  );
+};
+
+/** Main miniature charm sitting cleanly on the TOP-RIGHT rim of the chat input box (Photo 1 style!). */
 export const FestivalInputAccent = ({ festival }: { festival: FestivalInfo | null }) => {
   if (!festival) return null;
 
-  const renderCharm = () => {
+  const renderRimCharm = () => {
     switch (festival.id) {
-      case "christmas":
-        return <ChristmasTreeSvg className="h-8 w-8" />;
       case "halloween":
-        return <PumpkinSvg className="h-8 w-8" />;
+        return <PumpkinDuoSvg />;
+      case "christmas":
+        return <ChristmasRimSvg />;
       case "diwali":
-        return <DiyaSvg className="h-8 w-8" />;
-      case "holi":
-        return <HoliSplashSvg className="h-8 w-8" />;
-      case "eid":
-        return <LanternSvg className="h-8 w-8" />;
-      case "makar-sankranti":
-        return <KiteSvg className="h-8 w-8" />;
-      case "pongal":
-        return <PongalPotSvg className="h-8 w-8" />;
-      case "day-of-the-dead":
-        return <SugarSkullSvg className="h-8 w-8" />;
-      case "guru-nanak-jayanti":
-        return <GoldenLampSvg className="h-8 w-8" />;
+        return <DiyaRimSvg />;
       case "easter":
-        return <EasterEggSvg className="h-8 w-8" />;
+        return <EasterRimSvg />;
+      case "eid":
+        return <EidRimSvg />;
+      case "pongal":
+        return <PongalRimSvg />;
+      case "holi":
+        return <HoliRimSvg />;
       case "hanukkah":
-        return <MenorahSvg className="h-8 w-8" />;
+        return <HanukkahRimSvg />;
+      case "makar-sankranti":
+        return <KiteRimSvg />;
+      case "day-of-the-dead":
+        return <SkullRimSvg />;
+      case "guru-nanak-jayanti":
+        return <DiyaRimSvg />;
     }
   };
 
@@ -439,9 +780,9 @@ export const FestivalInputAccent = ({ festival }: { festival: FestivalInfo | nul
     <span
       aria-hidden="true"
       title={festival.label}
-      className="pointer-events-none absolute -top-6 left-3 select-none drop-shadow-sm"
+      className="pointer-events-none absolute -top-9 right-5 select-none z-20"
     >
-      {renderCharm()}
+      {renderRimCharm()}
     </span>
   );
 };
