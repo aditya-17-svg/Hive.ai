@@ -93,6 +93,8 @@ const MODELS = [
   { name: "Hive Everest", note: "Careful thinking for hard problems" },
 ];
 
+const SEASONAL_STORAGE_KEY = "hive_seasonal_themes";
+
 const menuBox = "rounded-2xl border-hive-tan p-1.5";
 const menuItem =
   "cursor-pointer gap-3 rounded-lg px-3 py-2 text-sm focus:bg-secondary focus:text-foreground";
@@ -127,6 +129,14 @@ function saveUserList(key: string, items: string[]) {
   }
 }
 
+function getSavedSeasonalEnabled(): boolean {
+  try {
+    return localStorage.getItem(SEASONAL_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 function pickGreeting(
   festival: FestivalInfo | null,
   exclude?: string,
@@ -158,11 +168,13 @@ function pickGreeting(
   }
 
   const festivePool = [...(festival?.greetings ?? [])];
-  if ((m === 12 && d === 31) || (m === 1 && d <= 3)) {
-    festivePool.push("Happy New Year");
+  if (festival) {
+    if ((m === 12 && d === 31) || (m === 1 && d <= 3)) {
+      festivePool.push("Happy New Year");
+    }
+    if (m === 1 && d === 26) festivePool.push("Happy Republic Day");
+    if (m === 8 && d === 15) festivePool.push("Happy Independence Day");
   }
-  if (m === 1 && d === 26) festivePool.push("Happy Republic Day");
-  if (m === 8 && d === 15) festivePool.push("Happy Independence Day");
 
   const combined = [...festivePool, ...festivePool, ...pool];
   const choices = combined.filter((g) => g !== exclude);
@@ -180,7 +192,25 @@ const Chat = () => {
   const { user, signOut } = useAuth();
   const [params, setParams] = useSearchParams();
   const festivalOverride = params.get("festival");
-  const activeFestival = detectActiveFestival(new Date(), festivalOverride);
+
+  const [seasonalEnabled, setSeasonalEnabled] = useState<boolean>(() =>
+    getSavedSeasonalEnabled()
+  );
+
+  // React immediately when user toggles "Seasonal & festival themes" inside Settings
+  useEffect(() => {
+    const onSeasonalChange = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === "boolean") setSeasonalEnabled(detail);
+      else setSeasonalEnabled(getSavedSeasonalEnabled());
+    };
+    window.addEventListener("hive-seasonal-change", onSeasonalChange);
+    return () => window.removeEventListener("hive-seasonal-change", onSeasonalChange);
+  }, []);
+
+  const activeFestival = seasonalEnabled
+    ? detectActiveFestival(new Date(), festivalOverride)
+    : null;
 
   const [isDark, setIsDark] = useState(() =>
     document.documentElement.classList.contains("dark")
@@ -260,9 +290,9 @@ const Chat = () => {
 
   useEffect(() => {
     setGreetingBase(
-      pickGreeting(activeFestival, undefined, Boolean(festivalOverride))
+      pickGreeting(activeFestival, undefined, Boolean(festivalOverride && seasonalEnabled))
     );
-  }, [festivalOverride]);
+  }, [festivalOverride, seasonalEnabled]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -284,6 +314,17 @@ const Chat = () => {
     const metaMode = meta.theme_mode as ThemeMode | undefined;
     if (metaPalette || metaMode) {
       applyUserTheme(metaPalette || "default", metaMode || "light", true);
+    }
+    if (typeof meta.seasonal_themes_enabled === "boolean") {
+      setSeasonalEnabled(meta.seasonal_themes_enabled);
+      try {
+        localStorage.setItem(
+          SEASONAL_STORAGE_KEY,
+          meta.seasonal_themes_enabled ? "on" : "off"
+        );
+      } catch {
+        // ignore
+      }
     }
     if (typeof meta.language_code === "string") {
       const found = resolveLanguage(meta.language_code);
