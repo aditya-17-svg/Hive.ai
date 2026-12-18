@@ -25,6 +25,7 @@ import DemoAdminCategories from "./pages/demo/DemoAdminCategories";
 import DemoAdminUsers from "./pages/demo/DemoAdminUsers";
 import PageLoader from "./components/hive/PageLoader";
 import { PALETTE_BASENAME } from "./lib/palette";
+import AdminTraining from "./pages/AdminTraining";
 
 const queryClient = new QueryClient();
 
@@ -80,6 +81,14 @@ const App = () => (
                 </RequireAdmin>
               }
             />
+            <Route
+  path="/admin/training"
+  element={
+    <RequireAdmin>
+      <AdminTraining />
+    </RequireAdmin>
+  }
+/>
             {/* Demo routes — no auth, seed data only */}
             <Route path="/demo" element={<Navigate to="/demo/admin/posts" replace />} />
             <Route path="/demo/admin" element={<Navigate to="/demo/admin/posts" replace />} />
