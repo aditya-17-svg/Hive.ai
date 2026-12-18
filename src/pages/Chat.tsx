@@ -112,7 +112,88 @@ function loadUserList(key: string): string[] {
     return [];
   }
 }
+function getFestiveGreetings(now: Date): string[] {
+  const m = now.getMonth() + 1; // 1-12
+  const d = now.getDate();
+  const y = now.getFullYear();
+  const festive: string[] = [];
 
+  // New Year (Dec 31 – Jan 3)
+  if ((m === 12 && d === 31) || (m === 1 && d <= 3)) {
+    festive.push("Happy New Year", "Wishing you a brilliant year ahead");
+  }
+  // Republic Day (Jan 26)
+  if (m === 1 && d === 26) festive.push("Happy Republic Day");
+  // Valentine's Day (Feb 14)
+  if (m === 2 && d === 14) festive.push("Happy Valentine's Day");
+  // Holi (2026–2028)
+  if (
+    (y === 2026 && m === 3 && d >= 3 && d <= 5) ||
+    (y === 2027 && m === 3 && d >= 21 && d <= 23) ||
+    (y === 2028 && m === 3 && d >= 10 && d <= 12)
+  ) {
+    festive.push("Happy Holi", "Wishing you a colorful Holi");
+  }
+  // Independence Day (Aug 15)
+  if (m === 8 && d === 15) festive.push("Happy Independence Day");
+  // Halloween (Oct 30 – Oct 31)
+  if (m === 10 && d >= 30) festive.push("Happy Halloween");
+  // Diwali (2026–2028)
+  if (
+    (y === 2026 && m === 11 && d >= 6 && d <= 10) ||
+    (y === 2027 && m === 10 && d >= 27 && d <= 31) ||
+    (y === 2028 && m === 10 && d >= 15 && d <= 19)
+  ) {
+    festive.push("Happy Diwali", "Wishing you a bright and joyful Diwali");
+  }
+  // Christmas & Holidays (Dec 18 – Dec 26)
+  if (m === 12 && d >= 18 && d <= 26) {
+    festive.push("Merry Christmas", "Happy Holidays", "Season's greetings");
+  }
+
+  return festive;
+}
+
+function pickGreeting(exclude?: string): string {
+  const now = new Date();
+  const hour = now.getHours();
+
+  let pool: string[];
+  if (hour >= 5 && hour < 12) {
+    pool = [
+      "Good morning",
+      "Rise and shine",
+      "Fresh start today",
+      "Ready to build something great",
+    ];
+  } else if (hour >= 12 && hour < 17) {
+    pool = [
+      "Good afternoon",
+      "Hope your day is going well",
+      "Ready to dive in",
+      "Let's create something great",
+    ];
+  } else if (hour >= 17 && hour < 22) {
+    pool = [
+      "Good evening",
+      "Good to see you tonight",
+      "Ready to explore",
+      "Welcome back",
+    ];
+  } else {
+    pool = [
+      "Welcome back, night owl",
+      "Late-night inspiration",
+      "Quiet hours, big ideas",
+      "Good to see you tonight",
+    ];
+  }
+
+  const festive = getFestiveGreetings(now);
+  const combined = [...festive, ...festive, ...pool]; // extra weight to festive wishes during holidays
+  const choices = combined.filter((g) => g !== exclude);
+  return choices[Math.floor(Math.random() * choices.length)] || "Good evening";
+}
 const Chat = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -126,7 +207,7 @@ const Chat = () => {
   // Live conversation thread
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
-
+  const [greetingBase, setGreetingBase] = useState(() => pickGreeting());
   // Per-user pinned items & recent chats — always empty for new accounts
   const [pinned, setPinned] = useState<string[]>([]);
   const [recentChats, setRecentChats] = useState<string[]>([]);
@@ -262,7 +343,10 @@ const Chat = () => {
   };
 
   const fill = (text: string) => {
-    if (!text) setTurns([]);
+     if (!text) {
+    setTurns([]);
+    setGreetingBase((prev) => pickGreeting(prev));
+  }
     setMessage(text);
     closeOnPhone();
     if (searching || onAccount) setView(null);
