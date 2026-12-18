@@ -19,6 +19,8 @@ export interface FestivalColors {
   headerFg: string;
   headerMuted: string;
   sidebarBg: string;
+  /** 2nd darkest colour of the theme, filling the black-bordered sidebar hex grid */
+  hexGridBg: string;
   hex1Bg: string;
   hex1Fg: string;
   hex2Bg: string;
@@ -47,6 +49,7 @@ export interface FestivalInfo {
 
 const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   // Photo 2 — Halloween (#FFB45F, #FF6900, #D94700, #A90000, #5E0505, #4B164C, #641A70, #32113D, #120506)
+  // 2nd darkest: #32113D
   halloween: {
     id: "halloween",
     label: "Halloween",
@@ -56,12 +59,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#E68249",
       headerFg: "#120506",
       headerMuted: "#4B164C",
-      sidebarBg: "#F79660",
-      hex1Bg: "#32113D",
+      sidebarBg: "#32113D",
+      hexGridBg: "#32113D",
+      hex1Bg: "#120506",
       hex1Fg: "#FFB45F",
       hex2Bg: "#D94700",
       hex2Fg: "#FFF7ED",
-      hex3Bg: "#4B164C",
+      hex3Bg: "#641A70",
       hex3Fg: "#FFE4C7",
       hex4Bg: "#ECE5F5",
       hex4Fg: "#32113D",
@@ -79,8 +83,9 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#050505",
       headerFg: "#FFB45F",
       headerMuted: "#D9A8E3",
-      sidebarBg: "#1A071C",
-      hex1Bg: "#32113D",
+      sidebarBg: "#32113D",
+      hexGridBg: "#32113D",
+      hex1Bg: "#120506",
       hex1Fg: "#FFB45F",
       hex2Bg: "#5E0505",
       hex2Fg: "#FFB45F",
@@ -100,6 +105,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 3 — Christmas (#FFFBE9, #8F0500, #044529, #FFECC5, #562400)
+  // 2nd darkest: #562400 (Hot Cacao)
   christmas: {
     id: "christmas",
     label: "Christmas",
@@ -109,13 +115,14 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#DFBE86",
       headerFg: "#562400",
       headerMuted: "#044529",
-      sidebarBg: "#F5DCAC",
+      sidebarBg: "#562400",
+      hexGridBg: "#562400",
       hex1Bg: "#044529",
       hex1Fg: "#FFFBE9",
       hex2Bg: "#8F0500",
       hex2Fg: "#FFFBE9",
-      hex3Bg: "#562400",
-      hex3Fg: "#FFFBE9",
+      hex3Bg: "#2E1200",
+      hex3Fg: "#FFECC5",
       hex4Bg: "#FFFBE9",
       hex4Fg: "#562400",
       cardBg: "#FFFBE9",
@@ -132,13 +139,14 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#021F12",
       headerFg: "#FFFBE9",
       headerMuted: "#FFECC5",
-      sidebarBg: "#032617",
-      hex1Bg: "#065A36",
+      sidebarBg: "#562400",
+      hexGridBg: "#562400",
+      hex1Bg: "#044529",
       hex1Fg: "#FFFBE9",
       hex2Bg: "#8F0500",
       hex2Fg: "#FFFBE9",
-      hex3Bg: "#562400",
-      hex3Fg: "#FFFBE9",
+      hex3Bg: "#2E1200",
+      hex3Fg: "#FFECC5",
       hex4Bg: "#FFECC5",
       hex4Fg: "#562400",
       cardBg: "#044529",
@@ -153,6 +161,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 4 — Diwali (#590202, #BF0404, #D93D04, #F28729, #F2C879)
+  // 2nd darkest: #BF0404
   diwali: {
     id: "diwali",
     label: "Diwali",
@@ -162,13 +171,14 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#DCA348",
       headerFg: "#590202",
       headerMuted: "#8C1F03",
-      sidebarBg: "#EAB960",
+      sidebarBg: "#BF0404",
+      hexGridBg: "#BF0404",
       hex1Bg: "#590202",
       hex1Fg: "#F2C879",
-      hex2Bg: "#BF0404",
+      hex2Bg: "#D93D04",
       hex2Fg: "#FFFBF2",
-      hex3Bg: "#D93D04",
-      hex3Fg: "#FFFBF2",
+      hex3Bg: "#F28729",
+      hex3Fg: "#590202",
       hex4Bg: "#FFF3D6",
       hex4Fg: "#590202",
       cardBg: "#FFFBF2",
@@ -185,12 +195,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#1A0101",
       headerFg: "#F2C879",
       headerMuted: "#F28729",
-      sidebarBg: "#380303",
+      sidebarBg: "#BF0404",
+      hexGridBg: "#BF0404",
       hex1Bg: "#590202",
       hex1Fg: "#F2C879",
-      hex2Bg: "#BF0404",
+      hex2Bg: "#D93D04",
       hex2Fg: "#FFFBF2",
-      hex3Bg: "#9C2902",
+      hex3Bg: "#8F0A02",
       hex3Fg: "#F2C879",
       hex4Bg: "#F2C879",
       hex4Fg: "#590202",
@@ -206,6 +217,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 5 — Easter (#CF3A61, #120D0E, #7D443A, #264660, #1D2C3B, #F1D7C4, #DF9B46)
+  // 2nd darkest: #1D2C3B
   easter: {
     id: "easter",
     label: "Easter",
@@ -215,7 +227,8 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#D9B298",
       headerFg: "#120D0E",
       headerMuted: "#7D443A",
-      sidebarBg: "#E8C7B0",
+      sidebarBg: "#1D2C3B",
+      hexGridBg: "#1D2C3B",
       hex1Bg: "#264660",
       hex1Fg: "#FFFBF8",
       hex2Bg: "#CF3A61",
@@ -238,7 +251,8 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#111A24",
       headerFg: "#F1D7C4",
       headerMuted: "#DF9B46",
-      sidebarBg: "#16222E",
+      sidebarBg: "#1D2C3B",
+      hexGridBg: "#1D2C3B",
       hex1Bg: "#264660",
       hex1Fg: "#F1D7C4",
       hex2Bg: "#CF3A61",
@@ -259,6 +273,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 6 — Eid (#073325, #1E5539, #B9A165, #5E8734, #2F4618)
+  // 2nd darkest: #2F4618
   eid: {
     id: "eid",
     label: "Eid",
@@ -268,13 +283,14 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#CEC6AD",
       headerFg: "#073325",
       headerMuted: "#2F4618",
-      sidebarBg: "#DFDACA",
+      sidebarBg: "#2F4618",
+      hexGridBg: "#2F4618",
       hex1Bg: "#073325",
       hex1Fg: "#FFFDF7",
       hex2Bg: "#1E5539",
       hex2Fg: "#FFFDF7",
-      hex3Bg: "#2F4618",
-      hex3Fg: "#F5EFE0",
+      hex3Bg: "#5E8734",
+      hex3Fg: "#FFFDF7",
       hex4Bg: "#FFFDF7",
       hex4Fg: "#073325",
       cardBg: "#FFFDF7",
@@ -291,13 +307,14 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#041F16",
       headerFg: "#F7F1E1",
       headerMuted: "#B9A165",
-      sidebarBg: "#092B20",
-      hex1Bg: "#1E5539",
+      sidebarBg: "#2F4618",
+      hexGridBg: "#2F4618",
+      hex1Bg: "#073325",
       hex1Fg: "#F7F1E1",
-      hex2Bg: "#2F4618",
+      hex2Bg: "#1E5539",
       hex2Fg: "#F7F1E1",
-      hex3Bg: "#14402A",
-      hex3Fg: "#E7DCBC",
+      hex3Bg: "#5E8734",
+      hex3Fg: "#FFFDF7",
       hex4Bg: "#B9A165",
       hex4Fg: "#073325",
       cardBg: "#1E5539",
@@ -312,6 +329,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 7 — Pongal (#E5A924, #D96523, #9F1F24, #4B6E2A, #EDE0CC, #6E3F1E)
+  // 2nd darkest: #9F1F24
   pongal: {
     id: "pongal",
     label: "Pongal",
@@ -321,7 +339,8 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#D4BD9C",
       headerFg: "#6E3F1E",
       headerMuted: "#4B6E2A",
-      sidebarBg: "#E3D2B8",
+      sidebarBg: "#9F1F24",
+      hexGridBg: "#9F1F24",
       hex1Bg: "#6E3F1E",
       hex1Fg: "#FFFDF7",
       hex2Bg: "#D96523",
@@ -344,10 +363,11 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#1B0E06",
       headerFg: "#F5E7CF",
       headerMuted: "#E5A924",
-      sidebarBg: "#331C0E",
+      sidebarBg: "#9F1F24",
+      hexGridBg: "#9F1F24",
       hex1Bg: "#6E3F1E",
       hex1Fg: "#F5E7CF",
-      hex2Bg: "#9F1F24",
+      hex2Bg: "#D96523",
       hex2Fg: "#FFFDF7",
       hex3Bg: "#4B6E2A",
       hex3Fg: "#FFFDF7",
@@ -365,6 +385,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 8 — Holi (#65082A, #B31695, #F5D6D6, #430F71, #FEFAD2, #F16920, #FCBA38, #56837A, #054F4E)
+  // 2nd darkest: #65082A
   holi: {
     id: "holi",
     label: "Holi",
@@ -374,7 +395,8 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#E0AEBE",
       headerFg: "#430F71",
       headerMuted: "#65082A",
-      sidebarBg: "#ECC3CB",
+      sidebarBg: "#65082A",
+      hexGridBg: "#65082A",
       hex1Bg: "#430F71",
       hex1Fg: "#FEFAD2",
       hex2Bg: "#B31695",
@@ -397,11 +419,12 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#130321",
       headerFg: "#FEFAD2",
       headerMuted: "#F5D6D6",
-      sidebarBg: "#290945",
+      sidebarBg: "#65082A",
+      hexGridBg: "#65082A",
       hex1Bg: "#430F71",
       hex1Fg: "#FEFAD2",
-      hex2Bg: "#65082A",
-      hex2Fg: "#F5D6D6",
+      hex2Bg: "#B31695",
+      hex2Fg: "#FFFFFF",
       hex3Bg: "#054F4E",
       hex3Fg: "#FEFAD2",
       hex4Bg: "#FCBA38",
@@ -418,6 +441,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
   },
 
   // Photo 9 — Hanukkah (#FFC24F, #1F3B60, #F5EAD8)
+  // 2nd darkest: #1F3B60 (Deep Ocean Blue)
   hanukkah: {
     id: "hanukkah",
     label: "Hanukkah",
@@ -427,13 +451,14 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#DECAA9",
       headerFg: "#1F3B60",
       headerMuted: "#39567D",
-      sidebarBg: "#EBDCB8",
-      hex1Bg: "#1F3B60",
+      sidebarBg: "#1F3B60",
+      hexGridBg: "#1F3B60",
+      hex1Bg: "#12253E",
       hex1Fg: "#FFFDF9",
       hex2Bg: "#2E5280",
       hex2Fg: "#FFFDF9",
-      hex3Bg: "#162B47",
-      hex3Fg: "#F5EAD8",
+      hex3Bg: "#FFC24F",
+      hex3Fg: "#1F3B60",
       hex4Bg: "#FFFDF9",
       hex4Fg: "#1F3B60",
       cardBg: "#FFFDF9",
@@ -450,12 +475,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#0A1728",
       headerFg: "#F5EAD8",
       headerMuted: "#FFC24F",
-      sidebarBg: "#162D4B",
-      hex1Bg: "#1F3B60",
+      sidebarBg: "#1F3B60",
+      hexGridBg: "#1F3B60",
+      hex1Bg: "#12253E",
       hex1Fg: "#F5EAD8",
       hex2Bg: "#2B4D7A",
       hex2Fg: "#FFFDF9",
-      hex3Bg: "#173152",
+      hex3Bg: "#162C4A",
       hex3Fg: "#F5EAD8",
       hex4Bg: "#FFC24F",
       hex4Fg: "#12253E",
@@ -470,7 +496,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
   },
 
-  // Makar Sankranti
+  // Makar Sankranti — 2nd darkest: #9A3412
   "makar-sankranti": {
     id: "makar-sankranti",
     label: "Makar Sankranti",
@@ -480,12 +506,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#E8BF78",
       headerFg: "#7C2D12",
       headerMuted: "#9A3412",
-      sidebarBg: "#F4D195",
+      sidebarBg: "#9A3412",
+      hexGridBg: "#9A3412",
       hex1Bg: "#7C2D12",
       hex1Fg: "#FFFDF8",
       hex2Bg: "#EA580C",
       hex2Fg: "#FFFFFF",
-      hex3Bg: "#9A3412",
+      hex3Bg: "#C2410C",
       hex3Fg: "#FEF3C7",
       hex4Bg: "#FFFDF8",
       hex4Fg: "#7C2D12",
@@ -503,12 +530,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#120C1A",
       headerFg: "#FEF3C7",
       headerMuted: "#FDBA74",
-      sidebarBg: "#241933",
+      sidebarBg: "#312345",
+      hexGridBg: "#312345",
       hex1Bg: "#4B2C5E",
       hex1Fg: "#FEF3C7",
       hex2Bg: "#9A3412",
       hex2Fg: "#FFFDF8",
-      hex3Bg: "#312345",
+      hex3Bg: "#1C1427",
       hex3Fg: "#FDBA74",
       hex4Bg: "#FACC15",
       hex4Fg: "#1C1427",
@@ -523,7 +551,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
   },
 
-  // Day of the Dead (Mexico)
+  // Day of the Dead — 2nd darkest: #831843
   "day-of-the-dead": {
     id: "day-of-the-dead",
     label: "Día de los Muertos",
@@ -533,7 +561,8 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#E6AE70",
       headerFg: "#3B0764",
       headerMuted: "#831843",
-      sidebarBg: "#F5C089",
+      sidebarBg: "#831843",
+      hexGridBg: "#831843",
       hex1Bg: "#3B0764",
       hex1Fg: "#FDE68A",
       hex2Bg: "#BE185D",
@@ -556,12 +585,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#130520",
       headerFg: "#FDE68A",
       headerMuted: "#FDBA74",
-      sidebarBg: "#280C40",
+      sidebarBg: "#351252",
+      hexGridBg: "#351252",
       hex1Bg: "#4C1D70",
       hex1Fg: "#FDE68A",
       hex2Bg: "#9D174D",
       hex2Fg: "#FFFBF5",
-      hex3Bg: "#351252",
+      hex3Bg: "#1E0930",
       hex3Fg: "#FDBA74",
       hex4Bg: "#F97316",
       hex4Fg: "#1E0930",
@@ -576,7 +606,7 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
     },
   },
 
-  // Guru Nanak Jayanti
+  // Guru Nanak Jayanti — 2nd darkest: #2D4A73
   "guru-nanak-jayanti": {
     id: "guru-nanak-jayanti",
     label: "Guru Nanak Jayanti",
@@ -586,12 +616,13 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#E4CC9E",
       headerFg: "#1E3A5F",
       headerMuted: "#92400E",
-      sidebarBg: "#F2E0BC",
+      sidebarBg: "#2D4A73",
+      hexGridBg: "#2D4A73",
       hex1Bg: "#1E3A5F",
       hex1Fg: "#FEF3C7",
       hex2Bg: "#D97706",
       hex2Fg: "#FFFFFF",
-      hex3Bg: "#2D4A73",
+      hex3Bg: "#92400E",
       hex3Fg: "#FEF3C7",
       hex4Bg: "#FFFDF8",
       hex4Fg: "#1E3A5F",
@@ -609,8 +640,9 @@ const FESTIVALS: Record<FestivalId, FestivalInfo> = {
       headerBg: "#0B1524",
       headerFg: "#FEF3C7",
       headerMuted: "#FCD34D",
-      sidebarBg: "#182B47",
-      hex1Bg: "#21385A",
+      sidebarBg: "#21385A",
+      hexGridBg: "#21385A",
+      hex1Bg: "#132238",
       hex1Fg: "#FEF3C7",
       hex2Bg: "#B45309",
       hex2Fg: "#FFFDF8",
