@@ -28,10 +28,21 @@ const MODEL_TO_TIER: Record<string, "cpu" | "gpu-mid" | "gpu-high"> = {
   "Hive Everest": "gpu-high",
 };
 
+const ACRONYMS: Record<string, string> = {
+  pm: "prime minister",
+  cm: "chief minister",
+  ceo: "chief executive officer",
+  ai: "artificial intelligence",
+  ml: "machine learning",
+  us: "united states",
+  usa: "united states",
+  uk: "united kingdom",
+};
+
 const STOP_WORDS = new Set([
   "what", "is", "the", "of", "in", "to", "a", "an", "and", "or", "for", "on",
   "how", "do", "does", "are", "was", "were", "can", "you", "me", "about", "tell",
-  "why", "when", "where", "who", "which", "with", "from", "this", "that",
+  "why", "when", "where", "who", "which", "with", "from", "this", "that", "name",
 ]);
 
 export function getLocalServerUrl(): string {
@@ -70,23 +81,45 @@ export function getSourceChipLabel(src: CitedSource): string {
   }
 }
 
+/** Split text into complete sentences without breaking on initials like "P. V." or "Dr." */
 function extractCompleteSentences(text: string): string[] {
   const cleaned = text.replace(/\s+/g, " ").trim();
   if (!cleaned) return [];
-  const raw = cleaned.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) ?? [cleaned];
-  return raw
-    .map((s) => s.trim())
+
+  const protectedText = cleaned
+    // Protect single-letter initials (e.g., "P. V. Narasimha Rao", "U.S.")
+    .replace(/\b([A-Z])\.(?=\s+[A-Z]|\.[A-Z])/g, "$1§")
+    // Protect common honorifics & abbreviations
+    .replace(
+      /\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|Mt|vs|etc|e\.g|i\.e|No|Vol|Fig|Inc|Ltd|Corp|Co|Jan|Feb|Mar|Apr|Aug|Sep|Oct|Nov|Dec)\./gi,
+      "$1§"
+    );
+
+  return protectedText
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"“‘(])/)
+    .map((s) => s.replace(/§/g, ".").trim())
     .filter((s) => s.length >= 25 && /[.!?]$/.test(s));
 }
 
-function scoreSentence(sentence: string, keywords: string[]): number {
+function expandKeywords(question: string): string[] {
+  const expanded = question.replace(/\b[a-zA-Z]{2,4}\b/g, (w) => ACRONYMS[w.toLowerCase()] ?? w);
+  return expanded
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+}
+
+function scoreSentence(sentence: string, keywords: string[], asksCurrent: boolean): number {
   const lower = sentence.toLowerCase();
   let score = 0;
   for (const kw of keywords) {
-    if (lower.includes(kw)) score += 2;
+    if (lower.includes(kw)) score += 3;
   }
-  // Prefer crisp, informative sentences over very long ones
-  if (sentence.length >= 40 && sentence.length <= 210) score += 1;
+  if (asksCurrent && /(current|incumbent|serving since|since \d{4}|is the)/i.test(lower)) {
+    score += 5;
+  }
+  if (sentence.length >= 40 && sentence.length <= 260) score += 1;
   return score;
 }
 
@@ -152,18 +185,27 @@ async function tryLocalPythonHive(
   }
 }
 
-async function queryVercelSearch(question: string): Promise<CitedSource[]> {
+async function queryVercelSearch(
+  question: string,
+  learned: CitedSource[]
+): Promise<{ sources: CitedSource[]; synthesizedAnswer: string | null }> {
   try {
     const res = await fetch("/api/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: question }),
+      body: JSON.stringify({
+        query: question,
+        learnedContext: learned.map((l) => l.snippet),
+      }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { sources: [], synthesizedAnswer: null };
     const data = await res.json();
-    return Array.isArray(data.sources) ? data.sources : [];
+    return {
+      sources: Array.isArray(data.sources) ? data.sources : [],
+      synthesizedAnswer: typeof data.answer === "string" ? data.answer : null,
+    };
   } catch {
-    return [];
+    return { sources: [], synthesizedAnswer: null };
   }
 }
 
@@ -182,24 +224,18 @@ function synthesizeGroundedAnswer(
     };
   }
 
-  const keywords = question
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
-
+  const keywords = expandKeywords(question);
+  const asksCurrent = /\b(current|currently|present|now|who is)\b/i.test(question);
   const sections: string[] = [];
 
-  // 1. Direct Lead Answer (Gemini-style opening paragraph)
   if (learned.length > 0) {
     sections.push(`${learned[0].snippet.trim()} [1]`);
   } else {
     const primary = allSources[0];
     const primarySentences = extractCompleteSentences(primary.snippet);
     if (primarySentences.length > 0) {
-      // Pick the best-matching lead sentence + optionally 1 supporting sentence
       const ranked = [...primarySentences].sort(
-        (a, b) => scoreSentence(b, keywords) - scoreSentence(a, keywords)
+        (a, b) => scoreSentence(b, keywords, asksCurrent) - scoreSentence(a, keywords, asksCurrent)
       );
       const lead = ranked[0];
       sections.push(`${lead} [${primary.index}]`);
@@ -216,15 +252,15 @@ function synthesizeGroundedAnswer(
     }
   }
 
-  // 2. Additional Relevant Context from remaining sources (complete sentences only)
   const extraStart = learned.length > 0 ? learned.length : 1;
   const extraBullets: string[] = [];
 
-  for (const src of allSources.slice(extraStart, 4)) {
+  for (const src of allSources.slice(extraStart, 3)) {
     const sents = extractCompleteSentences(src.snippet);
     const best =
-      sents.sort((a, b) => scoreSentence(b, keywords) - scoreSentence(a, keywords))[0] ||
-      src.snippet.trim();
+      sents.sort(
+        (a, b) => scoreSentence(b, keywords, asksCurrent) - scoreSentence(a, keywords, asksCurrent)
+      )[0] || "";
     if (!best) continue;
     extraBullets.push(`- **${src.title}:** ${best} [${src.index}]`);
   }
@@ -265,18 +301,27 @@ export async function askHive({
   if (localResult) {
     ({ answer, sources, engineUsed } = localResult);
   } else {
-    const webSources = webSearch ? await queryVercelSearch(question) : [];
-    const synth = synthesizeGroundedAnswer(question, learned, webSources);
-    answer = synth.answer;
-    sources = synth.sources;
-    engineUsed =
-      learned.length > 0 && webSources.length > 0
-        ? "learned+web-search"
-        : learned.length > 0
-          ? "learned-memory"
-          : webSearch
-            ? "vercel-web-search"
-            : "offline-memory";
+    const searchRes = webSearch
+      ? await queryVercelSearch(question, learned)
+      : { sources: [], synthesizedAnswer: null };
+
+    if (searchRes.synthesizedAnswer) {
+      answer = searchRes.synthesizedAnswer;
+      sources = searchRes.sources;
+      engineUsed = "hive-ai+web-search";
+    } else {
+      const synth = synthesizeGroundedAnswer(question, learned, searchRes.sources);
+      answer = synth.answer;
+      sources = synth.sources;
+      engineUsed =
+        learned.length > 0 && searchRes.sources.length > 0
+          ? "learned+web-search"
+          : learned.length > 0
+            ? "learned-memory"
+            : webSearch
+              ? "vercel-web-search"
+              : "offline-memory";
+    }
   }
 
   let interactionId: string | undefined;
