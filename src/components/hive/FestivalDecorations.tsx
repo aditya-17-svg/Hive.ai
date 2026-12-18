@@ -13,644 +13,79 @@ export type FestivalId =
   | "easter"
   | "hanukkah";
 
-export interface FestivalColors {
-  canvasBg: string;
-  headerBg: string;
-  headerFg: string;
-  headerMuted: string;
-  sidebarBg: string;
-  /** 2–3 shades lighter version of the theme's 2nd darkest colour, filling the black-bordered sidebar hex grid */
-  hexGridBg: string;
-  hex1Bg: string;
-  hex1Fg: string;
-  hex2Bg: string;
-  hex2Fg: string;
-  hex3Bg: string;
-  hex3Fg: string;
-  hex4Bg: string;
-  hex4Fg: string;
-  cardBg: string;
-  border: string;
-  accent: string;
-  accentFg: string;
-  heading: string;
-  muted: string;
-  beeTileBg: string;
-  sparkleColors: [string, string, string];
-}
-
 export interface FestivalInfo {
   id: FestivalId;
   label: string;
   greetings: string[];
-  light: FestivalColors;
-  dark: FestivalColors;
+  sparkleColors: [string, string, string];
 }
 
 const FESTIVALS: Record<FestivalId, FestivalInfo> = {
-  // Photo 2 — Halloween (2nd darkest #32113D -> lightened 2-3 shades to #6A347D)
   halloween: {
     id: "halloween",
     label: "Halloween",
     greetings: ["Happy Halloween", "Spooky greetings"],
-    light: {
-      canvasBg: "#FFA875",
-      headerBg: "#E68249",
-      headerFg: "#120506",
-      headerMuted: "#4B164C",
-      sidebarBg: "#6A347D",
-      hexGridBg: "#6A347D",
-      hex1Bg: "#120506",
-      hex1Fg: "#FFB45F",
-      hex2Bg: "#D94700",
-      hex2Fg: "#FFF7ED",
-      hex3Bg: "#4B164C",
-      hex3Fg: "#FFE4C7",
-      hex4Bg: "#ECE5F5",
-      hex4Fg: "#32113D",
-      cardBg: "#FFFFFF",
-      border: "#641A70",
-      accent: "#FF6900",
-      accentFg: "#120506",
-      heading: "#050505",
-      muted: "#4B164C",
-      beeTileBg: "#ECE5F5",
-      sparkleColors: ["#FF6900", "#D94700", "#641A70"],
-    },
-    dark: {
-      canvasBg: "#120506",
-      headerBg: "#050505",
-      headerFg: "#FFB45F",
-      headerMuted: "#D9A8E3",
-      sidebarBg: "#6A347D",
-      hexGridBg: "#6A347D",
-      hex1Bg: "#120506",
-      hex1Fg: "#FFB45F",
-      hex2Bg: "#5E0505",
-      hex2Fg: "#FFB45F",
-      hex3Bg: "#4B164C",
-      hex3Fg: "#FFE4C7",
-      hex4Bg: "#32113D",
-      hex4Fg: "#FFF7ED",
-      cardBg: "#220B29",
-      border: "#641A70",
-      accent: "#FF6900",
-      accentFg: "#120506",
-      heading: "#FFB45F",
-      muted: "#D9A8E3",
-      beeTileBg: "#32113D",
-      sparkleColors: ["#FF6900", "#FFB45F", "#A90000"],
-    },
+    sparkleColors: ["#FF6900", "#D94700", "#641A70"],
   },
-
-  // Photo 3 — Christmas (2nd darkest #562400 Hot Cacao -> lightened 2-3 shades to #8C5226)
   christmas: {
     id: "christmas",
     label: "Christmas",
     greetings: ["Merry Christmas", "Happy Holidays", "Season's greetings"],
-    light: {
-      canvasBg: "#FFECC5",
-      headerBg: "#DFBE86",
-      headerFg: "#562400",
-      headerMuted: "#044529",
-      sidebarBg: "#8C5226",
-      hexGridBg: "#8C5226",
-      hex1Bg: "#044529",
-      hex1Fg: "#FFFBE9",
-      hex2Bg: "#8F0500",
-      hex2Fg: "#FFFBE9",
-      hex3Bg: "#562400",
-      hex3Fg: "#FFECC5",
-      hex4Bg: "#FFFBE9",
-      hex4Fg: "#562400",
-      cardBg: "#FFFBE9",
-      border: "#044529",
-      accent: "#8F0500",
-      accentFg: "#FFFBE9",
-      heading: "#562400",
-      muted: "#044529",
-      beeTileBg: "#FFFBE9",
-      sparkleColors: ["#FFFFFF", "#8F0500", "#044529"],
-    },
-    dark: {
-      canvasBg: "#04331F",
-      headerBg: "#021F12",
-      headerFg: "#FFFBE9",
-      headerMuted: "#FFECC5",
-      sidebarBg: "#8C5226",
-      hexGridBg: "#8C5226",
-      hex1Bg: "#044529",
-      hex1Fg: "#FFFBE9",
-      hex2Bg: "#8F0500",
-      hex2Fg: "#FFFBE9",
-      hex3Bg: "#562400",
-      hex3Fg: "#FFECC5",
-      hex4Bg: "#FFECC5",
-      hex4Fg: "#562400",
-      cardBg: "#044529",
-      border: "#FFECC5",
-      accent: "#8F0500",
-      accentFg: "#FFFBE9",
-      heading: "#FFFBE9",
-      muted: "#FFECC5",
-      beeTileBg: "#562400",
-      sparkleColors: ["#FFFBE9", "#FFECC5", "#8F0500"],
-    },
+    sparkleColors: ["#E59312", "#8F0500", "#044529"],
   },
-
-  // Photo 4 — Diwali (2nd darkest #BF0404 -> lightened 2-3 shades to #D6492A)
   diwali: {
     id: "diwali",
     label: "Diwali",
     greetings: ["Happy Diwali", "Wishing you a bright Diwali"],
-    light: {
-      canvasBg: "#F2C879",
-      headerBg: "#DCA348",
-      headerFg: "#590202",
-      headerMuted: "#8C1F03",
-      sidebarBg: "#D6492A",
-      hexGridBg: "#D6492A",
-      hex1Bg: "#590202",
-      hex1Fg: "#F2C879",
-      hex2Bg: "#BF0404",
-      hex2Fg: "#FFFBF2",
-      hex3Bg: "#F28729",
-      hex3Fg: "#590202",
-      hex4Bg: "#FFF3D6",
-      hex4Fg: "#590202",
-      cardBg: "#FFFBF2",
-      border: "#D93D04",
-      accent: "#BF0404",
-      accentFg: "#FFFBF2",
-      heading: "#590202",
-      muted: "#8C1F03",
-      beeTileBg: "#FFE6B5",
-      sparkleColors: ["#F28729", "#BF0404", "#D93D04"],
-    },
-    dark: {
-      canvasBg: "#2B0202",
-      headerBg: "#1A0101",
-      headerFg: "#F2C879",
-      headerMuted: "#F28729",
-      sidebarBg: "#D6492A",
-      hexGridBg: "#D6492A",
-      hex1Bg: "#590202",
-      hex1Fg: "#F2C879",
-      hex2Bg: "#BF0404",
-      hex2Fg: "#FFFBF2",
-      hex3Bg: "#8F0A02",
-      hex3Fg: "#F2C879",
-      hex4Bg: "#F2C879",
-      hex4Fg: "#590202",
-      cardBg: "#590202",
-      border: "#F28729",
-      accent: "#F28729",
-      accentFg: "#2B0202",
-      heading: "#F2C879",
-      muted: "#F4B97B",
-      beeTileBg: "#7D0808",
-      sparkleColors: ["#F2C879", "#F28729", "#BF0404"],
-    },
+    sparkleColors: ["#F28729", "#BF0404", "#D93D04"],
   },
-
-  // Photo 5 — Easter (2nd darkest #1D2C3B -> lightened 2-3 shades to #45607A)
   easter: {
     id: "easter",
     label: "Easter",
     greetings: ["Happy Easter", "Wishing you a joyful Easter"],
-    light: {
-      canvasBg: "#F1D7C4",
-      headerBg: "#D9B298",
-      headerFg: "#120D0E",
-      headerMuted: "#7D443A",
-      sidebarBg: "#45607A",
-      hexGridBg: "#45607A",
-      hex1Bg: "#264660",
-      hex1Fg: "#FFFBF8",
-      hex2Bg: "#CF3A61",
-      hex2Fg: "#FFFFFF",
-      hex3Bg: "#7D443A",
-      hex3Fg: "#F1D7C4",
-      hex4Bg: "#FFFBF8",
-      hex4Fg: "#120D0E",
-      cardBg: "#FFFBF8",
-      border: "#CF3A61",
-      accent: "#CF3A61",
-      accentFg: "#FFFFFF",
-      heading: "#120D0E",
-      muted: "#7D443A",
-      beeTileBg: "#FCE9DD",
-      sparkleColors: ["#CF3A61", "#DF9B46", "#264660"],
-    },
-    dark: {
-      canvasBg: "#1D2C3B",
-      headerBg: "#111A24",
-      headerFg: "#F1D7C4",
-      headerMuted: "#DF9B46",
-      sidebarBg: "#45607A",
-      hexGridBg: "#45607A",
-      hex1Bg: "#264660",
-      hex1Fg: "#F1D7C4",
-      hex2Bg: "#CF3A61",
-      hex2Fg: "#FFFFFF",
-      hex3Bg: "#7D443A",
-      hex3Fg: "#F1D7C4",
-      hex4Bg: "#DF9B46",
-      hex4Fg: "#120D0E",
-      cardBg: "#264660",
-      border: "#DF9B46",
-      accent: "#CF3A61",
-      accentFg: "#FFFFFF",
-      heading: "#F1D7C4",
-      muted: "#DF9B46",
-      beeTileBg: "#7D443A",
-      sparkleColors: ["#CF3A61", "#F1D7C4", "#DF9B46"],
-    },
+    sparkleColors: ["#CF3A61", "#DF9B46", "#264660"],
   },
-
-  // Photo 6 — Eid (2nd darkest #2F4618 -> lightened 2-3 shades to #587A35)
   eid: {
     id: "eid",
     label: "Eid",
     greetings: ["Eid Mubarak", "Wishing you a blessed Eid"],
-    light: {
-      canvasBg: "#EAE7DB",
-      headerBg: "#CEC6AD",
-      headerFg: "#073325",
-      headerMuted: "#2F4618",
-      sidebarBg: "#587A35",
-      hexGridBg: "#587A35",
-      hex1Bg: "#073325",
-      hex1Fg: "#FFFDF7",
-      hex2Bg: "#1E5539",
-      hex2Fg: "#FFFDF7",
-      hex3Bg: "#2F4618",
-      hex3Fg: "#F5EFE0",
-      hex4Bg: "#FFFDF7",
-      hex4Fg: "#073325",
-      cardBg: "#FFFDF7",
-      border: "#1E5539",
-      accent: "#B9A165",
-      accentFg: "#073325",
-      heading: "#073325",
-      muted: "#2F4618",
-      beeTileBg: "#E2EBD9",
-      sparkleColors: ["#B9A165", "#5E8734", "#1E5539"],
-    },
-    dark: {
-      canvasBg: "#073325",
-      headerBg: "#041F16",
-      headerFg: "#F7F1E1",
-      headerMuted: "#B9A165",
-      sidebarBg: "#587A35",
-      hexGridBg: "#587A35",
-      hex1Bg: "#073325",
-      hex1Fg: "#F7F1E1",
-      hex2Bg: "#1E5539",
-      hex2Fg: "#F7F1E1",
-      hex3Bg: "#2F4618",
-      hex3Fg: "#F5EFE0",
-      hex4Bg: "#B9A165",
-      hex4Fg: "#073325",
-      cardBg: "#1E5539",
-      border: "#B9A165",
-      accent: "#B9A165",
-      accentFg: "#073325",
-      heading: "#F7F1E1",
-      muted: "#D6C596",
-      beeTileBg: "#2F4618",
-      sparkleColors: ["#B9A165", "#5E8734", "#F7F1E1"],
-    },
+    sparkleColors: ["#B9A165", "#5E8734", "#1E5539"],
   },
-
-  // Photo 7 — Pongal (2nd darkest #9F1F24 -> lightened 2-3 shades to #C25243)
   pongal: {
     id: "pongal",
     label: "Pongal",
     greetings: ["Happy Pongal", "Wishing you abundance this Pongal"],
-    light: {
-      canvasBg: "#EDE0CC",
-      headerBg: "#D4BD9C",
-      headerFg: "#6E3F1E",
-      headerMuted: "#4B6E2A",
-      sidebarBg: "#C25243",
-      hexGridBg: "#C25243",
-      hex1Bg: "#6E3F1E",
-      hex1Fg: "#FFFDF7",
-      hex2Bg: "#D96523",
-      hex2Fg: "#FFFDF7",
-      hex3Bg: "#4B6E2A",
-      hex3Fg: "#FFFDF7",
-      hex4Bg: "#FFFDF7",
-      hex4Fg: "#6E3F1E",
-      cardBg: "#FFFDF7",
-      border: "#D96523",
-      accent: "#E5A924",
-      accentFg: "#3D200C",
-      heading: "#6E3F1E",
-      muted: "#4B6E2A",
-      beeTileBg: "#F7E7C4",
-      sparkleColors: ["#E5A924", "#D96523", "#4B6E2A"],
-    },
-    dark: {
-      canvasBg: "#2A170B",
-      headerBg: "#1B0E06",
-      headerFg: "#F5E7CF",
-      headerMuted: "#E5A924",
-      sidebarBg: "#C25243",
-      hexGridBg: "#C25243",
-      hex1Bg: "#6E3F1E",
-      hex1Fg: "#F5E7CF",
-      hex2Bg: "#9F1F24",
-      hex2Fg: "#FFFDF7",
-      hex3Bg: "#4B6E2A",
-      hex3Fg: "#FFFDF7",
-      hex4Bg: "#E5A924",
-      hex4Fg: "#2A170B",
-      cardBg: "#492914",
-      border: "#E5A924",
-      accent: "#D96523",
-      accentFg: "#FFFDF7",
-      heading: "#F5E7CF",
-      muted: "#E5A924",
-      beeTileBg: "#4B6E2A",
-      sparkleColors: ["#E5A924", "#D96523", "#9F1F24"],
-    },
+    sparkleColors: ["#E5A924", "#D96523", "#4B6E2A"],
   },
-
-  // Photo 8 — Holi (2nd darkest #65082A -> lightened 2-3 shades to #9E345C)
   holi: {
     id: "holi",
     label: "Holi",
     greetings: ["Happy Holi", "Wishing you a colorful Holi"],
-    light: {
-      canvasBg: "#F5D6D6",
-      headerBg: "#E0AEBE",
-      headerFg: "#430F71",
-      headerMuted: "#65082A",
-      sidebarBg: "#9E345C",
-      hexGridBg: "#9E345C",
-      hex1Bg: "#430F71",
-      hex1Fg: "#FEFAD2",
-      hex2Bg: "#B31695",
-      hex2Fg: "#FFFFFF",
-      hex3Bg: "#054F4E",
-      hex3Fg: "#FEFAD2",
-      hex4Bg: "#FEFAD2",
-      hex4Fg: "#430F71",
-      cardBg: "#FFFDFB",
-      border: "#B31695",
-      accent: "#F16920",
-      accentFg: "#FFFFFF",
-      heading: "#430F71",
-      muted: "#65082A",
-      beeTileBg: "#FEFAD2",
-      sparkleColors: ["#B31695", "#F16920", "#054F4E"],
-    },
-    dark: {
-      canvasBg: "#1F0635",
-      headerBg: "#130321",
-      headerFg: "#FEFAD2",
-      headerMuted: "#F5D6D6",
-      sidebarBg: "#9E345C",
-      hexGridBg: "#9E345C",
-      hex1Bg: "#430F71",
-      hex1Fg: "#FEFAD2",
-      hex2Bg: "#65082A",
-      hex2Fg: "#F5D6D6",
-      hex3Bg: "#054F4E",
-      hex3Fg: "#FEFAD2",
-      hex4Bg: "#FCBA38",
-      hex4Fg: "#1F0635",
-      cardBg: "#360D59",
-      border: "#B31695",
-      accent: "#FCBA38",
-      accentFg: "#1F0635",
-      heading: "#FEFAD2",
-      muted: "#F5D6D6",
-      beeTileBg: "#65082A",
-      sparkleColors: ["#FCBA38", "#B31695", "#56837A"],
-    },
+    sparkleColors: ["#B31695", "#F16920", "#054F4E"],
   },
-
-  // Photo 9 — Hanukkah (2nd darkest #1F3B60 -> lightened 2-3 shades to #456894)
   hanukkah: {
     id: "hanukkah",
     label: "Hanukkah",
     greetings: ["Happy Hanukkah", "Chag Sameach"],
-    light: {
-      canvasBg: "#F5EAD8",
-      headerBg: "#DECAA9",
-      headerFg: "#1F3B60",
-      headerMuted: "#39567D",
-      sidebarBg: "#456894",
-      hexGridBg: "#456894",
-      hex1Bg: "#12253E",
-      hex1Fg: "#FFFDF9",
-      hex2Bg: "#1F3B60",
-      hex2Fg: "#FFFDF9",
-      hex3Bg: "#FFC24F",
-      hex3Fg: "#1F3B60",
-      hex4Bg: "#FFFDF9",
-      hex4Fg: "#1F3B60",
-      cardBg: "#FFFDF9",
-      border: "#1F3B60",
-      accent: "#FFC24F",
-      accentFg: "#1F3B60",
-      heading: "#1F3B60",
-      muted: "#39567D",
-      beeTileBg: "#E6EEF8",
-      sparkleColors: ["#FFC24F", "#1F3B60", "#E0A632"],
-    },
-    dark: {
-      canvasBg: "#12253E",
-      headerBg: "#0A1728",
-      headerFg: "#F5EAD8",
-      headerMuted: "#FFC24F",
-      sidebarBg: "#456894",
-      hexGridBg: "#456894",
-      hex1Bg: "#12253E",
-      hex1Fg: "#F5EAD8",
-      hex2Bg: "#1F3B60",
-      hex2Fg: "#FFFDF9",
-      hex3Bg: "#162C4A",
-      hex3Fg: "#F5EAD8",
-      hex4Bg: "#FFC24F",
-      hex4Fg: "#12253E",
-      cardBg: "#1F3B60",
-      border: "#FFC24F",
-      accent: "#FFC24F",
-      accentFg: "#12253E",
-      heading: "#F5EAD8",
-      muted: "#FFC24F",
-      beeTileBg: "#2B4D7A",
-      sparkleColors: ["#FFC24F", "#F5EAD8", "#60A5FA"],
-    },
+    sparkleColors: ["#FFC24F", "#1F3B60", "#E0A632"],
   },
-
-  // Makar Sankranti (lightened 2-3 shades to #C46233 / #573D78)
   "makar-sankranti": {
     id: "makar-sankranti",
     label: "Makar Sankranti",
     greetings: ["Happy Makar Sankranti", "Soaring wishes this Sankranti"],
-    light: {
-      canvasBg: "#FCE3B4",
-      headerBg: "#E8BF78",
-      headerFg: "#7C2D12",
-      headerMuted: "#9A3412",
-      sidebarBg: "#C46233",
-      hexGridBg: "#C46233",
-      hex1Bg: "#7C2D12",
-      hex1Fg: "#FFFDF8",
-      hex2Bg: "#EA580C",
-      hex2Fg: "#FFFFFF",
-      hex3Bg: "#9A3412",
-      hex3Fg: "#FEF3C7",
-      hex4Bg: "#FFFDF8",
-      hex4Fg: "#7C2D12",
-      cardBg: "#FFFDF8",
-      border: "#EA580C",
-      accent: "#F97316",
-      accentFg: "#FFFFFF",
-      heading: "#7C2D12",
-      muted: "#9A3412",
-      beeTileBg: "#FEF3C7",
-      sparkleColors: ["#F97316", "#EC4899", "#0284C7"],
-    },
-    dark: {
-      canvasBg: "#1C1427",
-      headerBg: "#120C1A",
-      headerFg: "#FEF3C7",
-      headerMuted: "#FDBA74",
-      sidebarBg: "#573D78",
-      hexGridBg: "#573D78",
-      hex1Bg: "#312345",
-      hex1Fg: "#FEF3C7",
-      hex2Bg: "#9A3412",
-      hex2Fg: "#FFFDF8",
-      hex3Bg: "#1C1427",
-      hex3Fg: "#FDBA74",
-      hex4Bg: "#FACC15",
-      hex4Fg: "#1C1427",
-      cardBg: "#312345",
-      border: "#F97316",
-      accent: "#FACC15",
-      accentFg: "#1C1427",
-      heading: "#FEF3C7",
-      muted: "#FDBA74",
-      beeTileBg: "#4B2C5E",
-      sparkleColors: ["#FACC15", "#F97316", "#EC4899"],
-    },
+    sparkleColors: ["#F97316", "#EC4899", "#0284C7"],
   },
-
-  // Day of the Dead (lightened 2-3 shades to #B0426E / #5E288A)
   "day-of-the-dead": {
     id: "day-of-the-dead",
     label: "Día de los Muertos",
     greetings: ["Feliz Día de los Muertos", "Warm wishes this Day of the Dead"],
-    light: {
-      canvasBg: "#FCD5A8",
-      headerBg: "#E6AE70",
-      headerFg: "#3B0764",
-      headerMuted: "#831843",
-      sidebarBg: "#B0426E",
-      hexGridBg: "#B0426E",
-      hex1Bg: "#3B0764",
-      hex1Fg: "#FDE68A",
-      hex2Bg: "#BE185D",
-      hex2Fg: "#FFFFFF",
-      hex3Bg: "#C2410C",
-      hex3Fg: "#FFFBF5",
-      hex4Bg: "#FFFBF5",
-      hex4Fg: "#3B0764",
-      cardBg: "#FFFBF5",
-      border: "#BE185D",
-      accent: "#EA580C",
-      accentFg: "#FFFFFF",
-      heading: "#3B0764",
-      muted: "#831843",
-      beeTileBg: "#FCE7F3",
-      sparkleColors: ["#EA580C", "#EC4899", "#14B8A6"],
-    },
-    dark: {
-      canvasBg: "#1E0930",
-      headerBg: "#130520",
-      headerFg: "#FDE68A",
-      headerMuted: "#FDBA74",
-      sidebarBg: "#5E288A",
-      hexGridBg: "#5E288A",
-      hex1Bg: "#351252",
-      hex1Fg: "#FDE68A",
-      hex2Bg: "#9D174D",
-      hex2Fg: "#FFFBF5",
-      hex3Bg: "#1E0930",
-      hex3Fg: "#FDBA74",
-      hex4Bg: "#F97316",
-      hex4Fg: "#1E0930",
-      cardBg: "#351252",
-      border: "#F97316",
-      accent: "#EC4899",
-      accentFg: "#FFFFFF",
-      heading: "#FDE68A",
-      muted: "#FDBA74",
-      beeTileBg: "#4C1D70",
-      sparkleColors: ["#F97316", "#EC4899", "#2DD4BF"],
-    },
+    sparkleColors: ["#EA580C", "#EC4899", "#14B8A6"],
   },
-
-  // Guru Nanak Jayanti (lightened 2-3 shades to #5474A1 / #3F5D87)
   "guru-nanak-jayanti": {
     id: "guru-nanak-jayanti",
     label: "Guru Nanak Jayanti",
     greetings: ["Happy Guru Nanak Jayanti", "Warm Gurpurab wishes"],
-    light: {
-      canvasBg: "#FBF0D9",
-      headerBg: "#E4CC9E",
-      headerFg: "#1E3A5F",
-      headerMuted: "#92400E",
-      sidebarBg: "#5474A1",
-      hexGridBg: "#5474A1",
-      hex1Bg: "#1E3A5F",
-      hex1Fg: "#FEF3C7",
-      hex2Bg: "#D97706",
-      hex2Fg: "#FFFFFF",
-      hex3Bg: "#92400E",
-      hex3Fg: "#FEF3C7",
-      hex4Bg: "#FFFDF8",
-      hex4Fg: "#1E3A5F",
-      cardBg: "#FFFDF8",
-      border: "#D97706",
-      accent: "#F59E0B",
-      accentFg: "#1E293B",
-      heading: "#1E3A5F",
-      muted: "#92400E",
-      beeTileBg: "#FEF3C7",
-      sparkleColors: ["#F59E0B", "#D97706", "#1E3A5F"],
-    },
-    dark: {
-      canvasBg: "#132238",
-      headerBg: "#0B1524",
-      headerFg: "#FEF3C7",
-      headerMuted: "#FCD34D",
-      sidebarBg: "#3F5D87",
-      hexGridBg: "#3F5D87",
-      hex1Bg: "#132238",
-      hex1Fg: "#FEF3C7",
-      hex2Bg: "#B45309",
-      hex2Fg: "#FFFDF8",
-      hex3Bg: "#21385A",
-      hex3Fg: "#FEF3C7",
-      hex4Bg: "#FBBF24",
-      hex4Fg: "#132238",
-      cardBg: "#21385A",
-      border: "#F59E0B",
-      accent: "#FBBF24",
-      accentFg: "#132238",
-      heading: "#FEF3C7",
-      muted: "#FCD34D",
-      beeTileBg: "#2D4A73",
-      sparkleColors: ["#FBBF24", "#FEF3C7", "#F59E0B"],
-    },
+    sparkleColors: ["#F59E0B", "#D97706", "#1E3A5F"],
   },
 };
 
@@ -741,7 +176,7 @@ export function detectActiveFestival(
   return null;
 }
 
-/* ---------- Custom SVG Festival Art (Photo 1 style!) ---------- */
+/* ---------- Custom SVG Festival Art (decorations only — never overrides palette!) ---------- */
 
 const PumpkinDuoSvg = () => (
   <svg viewBox="0 0 96 56" className="h-12 w-20 drop-shadow-sm" fill="none">
@@ -788,11 +223,11 @@ const GhostSvg = () => (
 );
 
 const CobwebCornerSvg = () => (
-  <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-45" fill="none">
-    <path d="M120 0 L20 0 M120 0 L35 45 M120 0 L68 82 M120 0 L105 110" stroke="#641A70" strokeWidth="1.2" />
-    <path d="M90 0 Q85 18 70 28 Q56 42 42 45" stroke="#641A70" strokeWidth="1.1" />
-    <path d="M62 0 Q60 32 40 52 Q24 68 8 76" stroke="#641A70" strokeWidth="1.1" />
-    <path d="M36 0 Q38 46 14 74" stroke="#641A70" strokeWidth="1.1" />
+  <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-40" fill="none">
+    <path d="M120 0 L20 0 M120 0 L35 45 M120 0 L68 82 M120 0 L105 110" stroke="currentColor" strokeWidth="1.2" />
+    <path d="M90 0 Q85 18 70 28 Q56 42 42 45" stroke="currentColor" strokeWidth="1.1" />
+    <path d="M62 0 Q60 32 40 52 Q24 68 8 76" stroke="currentColor" strokeWidth="1.1" />
+    <path d="M36 0 Q38 46 14 74" stroke="currentColor" strokeWidth="1.1" />
   </svg>
 );
 
@@ -802,7 +237,7 @@ const ChristmasRimSvg = () => (
     <polygon points="44,12 24,33 64,33" fill="#044529" />
     <polygon points="44,21 20,42 68,42" fill="#044529" />
     <polygon points="44,29 17,49 71,49" fill="#033620" />
-    <polygon points="44,4 46,9.5 52,10 47.5,13.8 49,19.5 44,16.5 39,19.5 40.5,13.8 36,10 42,9.5" fill="#FFECC5" />
+    <polygon points="44,4 46,9.5 52,10 47.5,13.8 49,19.5 44,16.5 39,19.5 40.5,13.8 36,10 42,9.5" fill="#F4B315" />
     <circle cx="37" cy="31" r="2.8" fill="#8F0500" />
     <circle cx="51" cy="37" r="2.8" fill="#FFECC5" />
     <circle cx="34" cy="44" r="2.8" fill="#8F0500" />
@@ -908,35 +343,29 @@ const SparkleGroup = ({ colors }: { colors: [string, string, string] }) => (
   </svg>
 );
 
-/** Corner ornament + gentle ambient snowflakes/particles across the chat canvas (Photo 1 style). */
-export const FestivalBackdrop = ({
-  festival,
-  colors,
-}: {
-  festival: FestivalInfo | null;
-  colors: FestivalColors | null;
-}) => {
+/** Corner ornament + gentle ambient snowflakes/particles across the chat canvas. */
+export const FestivalBackdrop = ({ festival }: { festival: FestivalInfo | null }) => {
   const reduce = useReducedMotion();
-  if (!festival || !colors) return null;
+  if (!festival) return null;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-10">
-      <div className="absolute right-0 top-0">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+      <div className="absolute right-0 top-0 text-muted-foreground">
         {festival.id === "halloween" ? (
           <CobwebCornerSvg />
         ) : (
-          <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-25" fill="none">
-            <circle cx="110" cy="10" r="55" stroke={colors.border} strokeWidth="1.5" strokeDasharray="5 5" />
-            <circle cx="110" cy="10" r="34" stroke={colors.accent} strokeWidth="1.5" />
+          <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-20" fill="none">
+            <circle cx="110" cy="10" r="55" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 5" />
+            <circle cx="110" cy="10" r="34" stroke={festival.sparkleColors[0]} strokeWidth="1.5" />
           </svg>
         )}
       </div>
 
-      <div className="hidden md:block absolute left-[14%] top-[56%] opacity-85">
-        <SparkleGroup colors={colors.sparkleColors} />
+      <div className="hidden md:block absolute left-[14%] top-[56%] opacity-80">
+        <SparkleGroup colors={festival.sparkleColors} />
       </div>
-      <div className="hidden md:block absolute right-[13%] top-[24%] opacity-85">
-        <SparkleGroup colors={colors.sparkleColors} />
+      <div className="hidden md:block absolute right-[13%] top-[24%] opacity-80">
+        <SparkleGroup colors={festival.sparkleColors} />
       </div>
 
       {!reduce &&
@@ -945,14 +374,14 @@ export const FestivalBackdrop = ({
           <motion.span
             key={leftPct}
             initial={{ y: -12, opacity: 0 }}
-            animate={{ y: ["0vh", "90vh"], x: [0, idx % 2 ? -14 : 14, 0], opacity: [0, 0.75, 0.75, 0] }}
+            animate={{ y: ["0vh", "90vh"], x: [0, idx % 2 ? -14 : 14, 0], opacity: [0, 0.7, 0.7, 0] }}
             transition={{ duration: 9 + idx * 1.1, delay: idx * 1.3, repeat: Infinity, ease: "linear" }}
             className="absolute top-0 rounded-full"
             style={{
               left: `${leftPct}%`,
               width: festival.id === "christmas" ? 6 : 5,
               height: festival.id === "christmas" ? 6 : 5,
-              backgroundColor: colors.sparkleColors[idx % 3],
+              backgroundColor: festival.sparkleColors[idx % 3],
             }}
           />
         ))}
@@ -960,7 +389,7 @@ export const FestivalBackdrop = ({
   );
 };
 
-/** Playful floater perched to the top-left of the greeting (like the purple bat in Photo 1). */
+/** Playful floater perched to the top-left of the greeting. */
 export const FestivalGreetingAccent = ({ festival }: { festival: FestivalInfo | null }) => {
   const reduce = useReducedMotion();
   if (!festival) return null;
@@ -979,13 +408,13 @@ export const FestivalGreetingAccent = ({ festival }: { festival: FestivalInfo | 
           <path d="M24 8 A12 12 0 1 0 24 32 A9 9 0 1 1 24 8 Z" fill="#B9A165" />
         </svg>
       ) : (
-        <SparkleGroup colors={festival.light.sparkleColors} />
+        <SparkleGroup colors={festival.sparkleColors} />
       )}
     </motion.span>
   );
 };
 
-/** Right-side floating friend beside the chat box (like the cute white ghost in Photo 1). */
+/** Right-side floating friend beside the chat box. */
 export const FestivalSideFriend = ({ festival }: { festival: FestivalInfo | null }) => {
   const reduce = useReducedMotion();
   if (!festival) return null;
@@ -1000,17 +429,17 @@ export const FestivalSideFriend = ({ festival }: { festival: FestivalInfo | null
       {festival.id === "halloween" ? (
         <GhostSvg />
       ) : festival.id === "christmas" ? (
-        <svg viewBox="0 0 40 40" className="h-9 w-9" fill="none">
-          <path d="M20 4 L20 36 M4 20 L36 20 M9 9 L31 31 M31 9 L9 31" stroke="#FFFBE9" strokeWidth="2.4" strokeLinecap="round" />
+        <svg viewBox="0 0 40 40" className="h-9 w-9 text-accent-strong" fill="none">
+          <path d="M20 4 L20 36 M4 20 L36 20 M9 9 L31 31 M31 9 L9 31" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       ) : (
-        <SparkleGroup colors={festival.light.sparkleColors} />
+        <SparkleGroup colors={festival.sparkleColors} />
       )}
     </motion.span>
   );
 };
 
-/** Main miniature charm sitting cleanly on the TOP-RIGHT rim of the chat input box (Photo 1 style!). */
+/** Main miniature charm sitting cleanly on the TOP-RIGHT rim of the chat input box. */
 export const FestivalInputAccent = ({ festival }: { festival: FestivalInfo | null }) => {
   if (!festival) return null;
 
@@ -1045,7 +474,7 @@ export const FestivalInputAccent = ({ festival }: { festival: FestivalInfo | nul
     <span
       aria-hidden="true"
       title={festival.label}
-      className="pointer-events-none absolute -top-9 right-5 select-none z-20"
+      className="pointer-events-none absolute -top-9 right-5 z-20 select-none"
     >
       {renderRimCharm()}
     </span>
