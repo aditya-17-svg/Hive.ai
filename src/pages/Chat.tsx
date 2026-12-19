@@ -1590,19 +1590,20 @@ const Chat = () => {
         className="relative flex min-w-0 flex-1 flex-col bg-background text-foreground transition-colors duration-300"
       >
         {/* Original Palette Yellow Top Header */}
-        <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300 md:px-6">
+                {/* Page-Matched Top Header (inherits warm sand / custom / dark page background) */}
+        <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-current/10 bg-transparent px-4 text-current transition-colors duration-300 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
               <button
                 aria-label="Show menu"
                 onClick={() => setMenuOpen(true)}
-                className="-ml-2 rounded-lg p-2 text-accent-foreground transition-colors hover:bg-black/10"
+                className="-ml-2 rounded-lg p-2 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
               >
                 <PanelLeft size={18} />
               </button>
             )}
-            <span className="text-accent-foreground/70">Workspace</span>
-            <span className="text-accent-foreground/70">/</span>
+            <span className="opacity-65">Workspace</span>
+            <span className="opacity-65">/</span>
             <span className="font-semibold">
               {searching ? "Search" : onProjects ? "Projects" : "New chat"}
             </span>
@@ -1611,7 +1612,7 @@ const Chat = () => {
             <button
               type="button"
               onClick={() => openSettingsTab("billing")}
-              className="rounded-full border border-hive-brown/20 bg-hive-cream/90 px-3 py-1 text-xs font-medium text-hive-brown transition-opacity hover:opacity-90"
+              className="rounded-full border border-current/20 bg-card/80 px-3 py-1 text-xs font-medium text-card-foreground shadow-sm transition-all hover:bg-card"
             >
               {planLabel}
             </button>
@@ -1619,7 +1620,7 @@ const Chat = () => {
               type="button"
               onClick={() => (onAccount ? setView(null) : openSettingsTab("account"))}
               aria-label="Settings"
-              className="rounded-full p-1.5 text-accent-foreground transition-colors hover:bg-black/10"
+              className="rounded-full p-1.5 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
               title="Settings (Ctrl+,)"
             >
               <Settings size={18} />
@@ -1627,7 +1628,7 @@ const Chat = () => {
             <Link
               to="/contact"
               aria-label="Help"
-              className="rounded-full p-1 text-accent-foreground transition-colors hover:bg-black/10"
+              className="rounded-full p-1 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
             >
               <CircleHelp size={18} />
             </Link>
