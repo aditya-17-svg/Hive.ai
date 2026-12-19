@@ -65,8 +65,8 @@ import HexCell from "@/components/hive/HexCell";
 import HexSwarmPanel, { ExpandedHexMode } from "@/components/hive/HexSwarmPanel";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
 import AccountSettingsView, {
-  DEFAULT_CHAT_BG,
-  DEFAULT_SIDEBAR_BG,
+  DEFAULT_DARK_BG,
+  DEFAULT_LIGHT_BG,
   HivePrefs,
   SettingsTabId,
   isHexColorDark,
@@ -157,7 +157,7 @@ interface ProjectItem {
   createdAt: string;
 }
 
-/** Crisp Web Audio activation/deactivation tone for the microphone (zero audio files needed) */
+/** Crisp Web Audio activation/deactivation tone for the microphone */
 function playMicChime(mode: "on" | "off") {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -204,11 +204,11 @@ const HiveThinkingLoader = () => (
         transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
         style={{
           background:
-            "conic-gradient(from 0deg, transparent 0deg, #F4A62A 130deg, #6A5ACD 240deg, transparent 360deg)",
+            "conic-gradient(from 0deg, transparent 0deg, #F4B315 130deg, #ADB5BD 240deg, transparent 360deg)",
         }}
         className="absolute inset-0 rounded-full opacity-90"
       />
-      <span className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full bg-hive-pale text-hive-brown shadow-sm">
+      <span className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full bg-hive-pale text-foreground shadow-sm">
         <BeeMark className="h-4 w-4" />
       </span>
     </div>
@@ -467,7 +467,7 @@ const Chat = () => {
 
   const planLabel = isAdmin ? "Pro plan" : "Free plan";
 
-  // Sync per-user preferences live (sidebar color, chat sand color, voice, break reminders)
+  // Sync per-user preferences live
   useEffect(() => {
     setUserPrefs(readStoredPrefs(storageScope));
   }, [storageScope]);
@@ -540,7 +540,6 @@ const Chat = () => {
     }, SILENCE_CUTOFF_MS);
   };
 
-  // Cleanup microphone recognition & silence timer on unmount
   useEffect(() => {
     return () => {
       shouldKeepListeningRef.current = false;
@@ -599,22 +598,14 @@ const Chat = () => {
     }
     setUserPrefs((prev) => ({
       ...prev,
-      sidebarBgColor:
-        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
-          ? (meta.sidebar_bg_color as string)
-          : prev.sidebarBgColor,
-      sidebarBgCustomSet:
-        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
-          ? true
-          : prev.sidebarBgCustomSet,
-      chatBgColor:
-        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
-          ? (meta.chat_bg_color as string)
-          : prev.chatBgColor,
-      chatBgCustomSet:
-        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
-          ? true
-          : prev.chatBgCustomSet,
+      lightBgColor:
+        typeof meta.light_bg_color === "string" && meta.light_bg_color
+          ? (meta.light_bg_color as string)
+          : prev.lightBgColor,
+      darkBgColor:
+        typeof meta.dark_bg_color === "string" && meta.dark_bg_color
+          ? (meta.dark_bg_color as string)
+          : prev.darkBgColor,
     }));
     if (typeof meta.language_code === "string") {
       const found = resolveLanguage(meta.language_code);
@@ -923,21 +914,14 @@ const Chat = () => {
   const swarmAccent = "hsl(var(--accent))";
   const swarmAccentFg = "hsl(var(--accent-foreground))";
 
-  // Default chat background: Pale Sand (#E8D8C3) in Light mode (or any user-chosen color)
-  const resolvedChatBg =
-    userPrefs.chatBgCustomSet && userPrefs.chatBgColor
-      ? userPrefs.chatBgColor
-      : isDark
-        ? undefined
-        : DEFAULT_CHAT_BG;
+  // Unified Common Background for BOTH Chat Page & Left Sidebar:
+  // Light Theme -> Desert Sand palette (default Pale Sand #E8D8C3)
+  // Dark Theme  -> Dark Grey palette (default Gunmetal #343A40)
+  const activeBgColor = isDark
+    ? userPrefs.darkBgColor || DEFAULT_DARK_BG
+    : userPrefs.lightBgColor || DEFAULT_LIGHT_BG;
 
-  const chatBgDark = resolvedChatBg ? isHexColorDark(resolvedChatBg) : isDark;
-
-  // Sidebar automatically matches the active chat background unless customized separately
-  const sidebarHexGridBg =
-    userPrefs.sidebarBgCustomSet && userPrefs.sidebarBgColor
-      ? userPrefs.sidebarBgColor
-      : resolvedChatBg || DEFAULT_SIDEBAR_BG;
+  const activeBgDark = isHexColorDark(activeBgColor);
 
   const composerBox = (
     <motion.form
@@ -1206,7 +1190,7 @@ const Chat = () => {
             : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
-        {/* Left Sidebar Yellow Hive Header (preserved) */}
+        {/* Left Sidebar Yellow Hive Header */}
         <div className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300">
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
@@ -1226,9 +1210,9 @@ const Chat = () => {
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background (auto-matches Chat background, or uses custom override) */}
+        {/* Full-Size Hexagonal Grid Background — ALWAYS matches active Light or Dark theme background */}
         <div
-          style={{ backgroundColor: sidebarHexGridBg }}
+          style={{ backgroundColor: activeBgColor }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
         >
           <nav className="relative flex-1 overflow-y-auto [scrollbar-width:none]">
@@ -1578,20 +1562,16 @@ const Chat = () => {
         </div>
       </aside>
 
-      {/* Main Chat Canvas — Pale Sand (#E8D8C3) default, customizable in Settings → Appearance */}
+      {/* Main Chat Canvas — ALWAYS shares the exact same Light or Dark background color as the Sidebar */}
       <main
         id="main-content"
-        style={
-          resolvedChatBg
-            ? {
-                backgroundColor: resolvedChatBg,
-                color: chatBgDark ? "#FFF8EF" : "#1A141A",
-              }
-            : undefined
-        }
-        className="relative flex min-w-0 flex-1 flex-col bg-background text-foreground transition-colors duration-300"
+        style={{
+          backgroundColor: activeBgColor,
+          color: activeBgDark ? "#F1F3F5" : "#1A141A",
+        }}
+        className="relative flex min-w-0 flex-1 flex-col transition-colors duration-300"
       >
-        {/* Page-Matched Top Header (inherits warm sand / custom / dark page background) */}
+        {/* Page-Matched Top Header */}
         <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-current/10 bg-transparent px-4 text-current transition-colors duration-300 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
@@ -1613,7 +1593,7 @@ const Chat = () => {
             <button
               type="button"
               onClick={() => openSettingsTab("billing")}
-              className="rounded-full border border-current/20 bg-card/80 px-3 py-1 text-xs font-medium text-card-foreground shadow-sm transition-all hover:bg-card"
+              className="rounded-full border border-current/20 bg-card/85 px-3 py-1 text-xs font-medium text-card-foreground shadow-sm transition-all hover:bg-card"
             >
               {planLabel}
             </button>
@@ -1647,7 +1627,7 @@ const Chat = () => {
             transition={{ duration: 0.3, ease: "easeOut" }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="shrink-0 border-b border-border px-4 py-4 md:px-6">
+            <div className="shrink-0 border-b border-current/10 px-4 py-4 md:px-6">
               <div className="mx-auto flex w-full max-w-[760px] items-center gap-3">
                 <label className="flex flex-1 items-center gap-3 rounded-full border border-hive-tan bg-card px-4 py-2.5 text-card-foreground shadow-sm transition-shadow focus-within:shadow-md">
                   <Search size={18} className="shrink-0 text-muted-foreground" />
@@ -1729,7 +1709,7 @@ const Chat = () => {
             className="min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-6"
           >
             <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-10">
-              <div className="flex items-center justify-between border-b border-border/70 pb-4">
+              <div className="flex items-center justify-between border-b border-current/15 pb-4">
                 <div>
                   <h1 className="flex items-center gap-2 text-2xl font-semibold">
                     <Folder size={22} className="text-accent-strong" />
@@ -1860,7 +1840,7 @@ const Chat = () => {
                 initial={{ scale: 0.6, rotate: -12 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.6, ease: "backOut" }}
-                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-hive-brown shadow-sm"
+                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-foreground shadow-sm"
               >
                 <BeeMark className="h-12 w-12" />
               </motion.span>
@@ -1918,18 +1898,10 @@ const Chat = () => {
             </div>
 
             <div
-              style={
-                resolvedChatBg
-                  ? {
-                      background: `linear-gradient(to top, ${resolvedChatBg} 75%, transparent)`,
-                    }
-                  : undefined
-              }
-              className={cn(
-                "shrink-0 px-4 pb-2 pt-4",
-                !resolvedChatBg &&
-                  "bg-gradient-to-t from-background via-background to-transparent"
-              )}
+              style={{
+                background: `linear-gradient(to top, ${activeBgColor} 75%, transparent)`,
+              }}
+              className="shrink-0 px-4 pb-2 pt-4"
             >
               <div className="mx-auto w-full max-w-[760px]">{composerBox}</div>
             </div>
