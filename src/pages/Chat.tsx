@@ -198,7 +198,6 @@ const HiveThinkingLoader = () => (
     transition={{ duration: 0.25, ease: "easeOut" }}
     className="flex items-start gap-3.5 py-2"
   >
-    {/* Orbital glow ring around Hive Bee emblem */}
     <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center">
       <motion.span
         animate={{ rotate: 360 }}
@@ -214,7 +213,6 @@ const HiveThinkingLoader = () => (
       </span>
     </div>
 
-    {/* Antigravity thinking pill + staggered wave dots + subtle skeleton stream */}
     <div className="min-w-0 flex-1 space-y-2.5 pt-1">
       <div className="inline-flex items-center gap-2.5 rounded-full border border-border/70 bg-card/85 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-1">
@@ -245,7 +243,6 @@ const HiveThinkingLoader = () => (
         </motion.span>
       </div>
 
-      {/* Subtle shimmering thought lines */}
       <div className="max-w-md space-y-2 pl-1">
         <motion.div
           animate={{ opacity: [0.22, 0.55, 0.22] }}
@@ -606,6 +603,10 @@ const Chat = () => {
         typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
           ? (meta.sidebar_bg_color as string)
           : prev.sidebarBgColor,
+      sidebarBgCustomSet:
+        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
+          ? true
+          : prev.sidebarBgCustomSet,
       chatBgColor:
         typeof meta.chat_bg_color === "string" && meta.chat_bg_color
           ? (meta.chat_bg_color as string)
@@ -703,7 +704,6 @@ const Chat = () => {
 
       recognition.onerror = (event: any) => {
         if (event.error === "no-speech") {
-          // Allow our 30-second silence timer to decide when to cut off
           return;
         }
         shouldKeepListeningRef.current = false;
@@ -717,7 +717,6 @@ const Chat = () => {
       };
 
       recognition.onend = () => {
-        // If browser ended early during a short pause (<30s silence), resume seamlessly
         const elapsedSilence = Date.now() - lastSpeechAtRef.current;
         if (shouldKeepListeningRef.current && elapsedSilence < SILENCE_CUTOFF_MS - 300) {
           speechPrefixRef.current = latestTextRef.current.trim()
@@ -924,11 +923,8 @@ const Chat = () => {
   const swarmAccent = "hsl(var(--accent))";
   const swarmAccentFg = "hsl(var(--accent-foreground))";
 
-  // Default sidebar honeycomb color: Gunmetal (#343A40), customizable per user
-  const sidebarHexGridBg = userPrefs.sidebarBgColor || DEFAULT_SIDEBAR_BG;
-
-  // Default chat background: Givry (#f8e5ce) warm sand in Light mode (or any user-chosen color in Light/Dark!)
-    const resolvedChatBg =
+  // Default chat background: Pale Sand (#E8D8C3) in Light mode (or any user-chosen color)
+  const resolvedChatBg =
     userPrefs.chatBgCustomSet && userPrefs.chatBgColor
       ? userPrefs.chatBgColor
       : isDark
@@ -936,6 +932,12 @@ const Chat = () => {
         : DEFAULT_CHAT_BG;
 
   const chatBgDark = resolvedChatBg ? isHexColorDark(resolvedChatBg) : isDark;
+
+  // Sidebar automatically matches the active chat background unless customized separately
+  const sidebarHexGridBg =
+    userPrefs.sidebarBgCustomSet && userPrefs.sidebarBgColor
+      ? userPrefs.sidebarBgColor
+      : resolvedChatBg || DEFAULT_SIDEBAR_BG;
 
   const composerBox = (
     <motion.form
@@ -1141,7 +1143,7 @@ const Chat = () => {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Voice Input Mic Button — turns Charcoal (#2B2D30) with White mic icon on hover */}
+          {/* Voice Input Mic Button — Charcoal (#2B2D30) + White icon on hover */}
           <button
             type="button"
             onClick={toggleVoiceInput}
@@ -1204,7 +1206,7 @@ const Chat = () => {
             : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
-        {/* Original Palette Yellow Top Header (Left Sidebar) */}
+        {/* Left Sidebar Yellow Hive Header (preserved) */}
         <div className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300">
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
@@ -1224,7 +1226,7 @@ const Chat = () => {
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background (Default: Gunmetal #343A40) */}
+        {/* Full-Size Hexagonal Grid Background (auto-matches Chat background, or uses custom override) */}
         <div
           style={{ backgroundColor: sidebarHexGridBg }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
@@ -1576,21 +1578,20 @@ const Chat = () => {
         </div>
       </aside>
 
-      {/* Main Chat Canvas — Warm Sand (#f8e5ce Givry) default, customizable in Settings → Appearance */}
+      {/* Main Chat Canvas — Pale Sand (#E8D8C3) default, customizable in Settings → Appearance */}
       <main
         id="main-content"
         style={
           resolvedChatBg
             ? {
                 backgroundColor: resolvedChatBg,
-                color: chatBgDark ? "#F8E5CE" : "#1A141A",
+                color: chatBgDark ? "#FFF8EF" : "#1A141A",
               }
             : undefined
         }
         className="relative flex min-w-0 flex-1 flex-col bg-background text-foreground transition-colors duration-300"
       >
-        {/* Original Palette Yellow Top Header */}
-                {/* Page-Matched Top Header (inherits warm sand / custom / dark page background) */}
+        {/* Page-Matched Top Header (inherits warm sand / custom / dark page background) */}
         <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-current/10 bg-transparent px-4 text-current transition-colors duration-300 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
