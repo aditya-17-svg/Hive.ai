@@ -83,14 +83,14 @@ export const SIDEBAR_BG_PRESETS = [
   { name: "Pale Slate", hex: "#ADB5BD" },
 ] as const;
 
-export const DEFAULT_CHAT_BG = "#f8e5ce";
+export const DEFAULT_CHAT_BG = "#E8D8C3";
 
 export const CHAT_BG_PRESETS = [
-  { name: "Givry", hex: "#f8e5ce" },
-  { name: "Marzipan", hex: "#f7d196" },
-  { name: "Tussock", hex: "#ca8e56" },
-  { name: "Sepia", hex: "#763b16" },
-  { name: "Van Cleef", hex: "#45220d" },
+  { name: "Pale Sand", hex: "#E8D8C3" },
+  { name: "Dune Cream", hex: "#F7EAD8" },
+  { name: "Shell White", hex: "#FFF8EF" },
+  { name: "Driftwood", hex: "#A98F78" },
+  { name: "Sand Shadow", hex: "#5A4638" },
 ] as const;
 
 export const DEFAULT_VOICE_NAME = "Antigravity (Default)";
@@ -346,7 +346,7 @@ function loadPrefs(key: string): HivePrefs {
     const parsed = JSON.parse(raw);
     const merged: HivePrefs = { ...DEFAULT_PREFS, ...parsed };
     if (!merged.sidebarBgColor) merged.sidebarBgColor = DEFAULT_SIDEBAR_BG;
-    if (!merged.chatBgColor) merged.chatBgColor = DEFAULT_CHAT_BG;
+    if (!merged.chatBgColor || !merged.chatBgCustomSet) merged.chatBgColor = DEFAULT_CHAT_BG;
     if (!merged.narrationVoice) merged.narrationVoice = DEFAULT_VOICE_NAME;
     if (merged.breakInterval === "none" || !merged.breakInterval) merged.breakInterval = "45";
     if ((merged.breakUnit as string) === "none" || !merged.breakUnit) merged.breakUnit = "min";
@@ -1321,7 +1321,7 @@ const AccountSettingsView = ({
                           <div className="space-y-0.5">
                             <p className="text-sm font-medium text-foreground">Chat background</p>
                             <p className="text-xs text-muted-foreground">
-                              Default is Givry warm sand (#f8e5ce). Pick a sand tone or any custom color.
+                              Default is Pale sand (#E8D8C3). Pick a sand tone or any custom color.
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
