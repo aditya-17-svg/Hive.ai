@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { BeeMark } from "@/components/hive/HiveLogo";
+import { DEFAULT_VOICE_NAME } from "@/components/hive/AccountSettingsView";
 import {
   ChatTurn,
   CitedSource,
@@ -57,9 +58,9 @@ const SPEECH_LOCALE_MAP: Record<string, string> = {
 
 const VOICE_STYLE_TUNING: Record<string, { pitch: number; rateMul: number }> = {
   Buttery: { pitch: 0.96, rateMul: 0.96 },
-  Airy: { pitch: 1.12, rateMul: 1.02 },
-  Mellow: { pitch: 0.88, rateMul: 0.92 },
-  Glassy: { pitch: 1.18, rateMul: 1.04 },
+  Airy: { pitch: 1.06, rateMul: 1.02 },
+  Mellow: { pitch: 0.9, rateMul: 0.93 },
+  Glassy: { pitch: 1.14, rateMul: 1.04 },
   Rounded: { pitch: 1.0, rateMul: 0.98 },
 };
 
@@ -76,6 +77,52 @@ function stripMarkdownForSpeech(text: string): string {
     .trim();
 }
 
+function pickNarrationVoice(
+  voices: SpeechSynthesisVoice[],
+  chosenVoice: string,
+  bcp47: string
+): { voice?: SpeechSynthesisVoice; pitchOffset: number; rateOffset: number } {
+  const langPrefix = bcp47.split("-")[0].toLowerCase();
+  const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+  const pool = langVoices.length > 0 ? langVoices : voices;
+
+  if (chosenVoice === DEFAULT_VOICE_NAME) {
+    // Antigravity default: prioritize clear Google / Natural neural voices
+    const voice =
+      pool.find((v) => /google us english/i.test(v.name)) ||
+      pool.find((v) => /microsoft aria.*natural/i.test(v.name)) ||
+      pool.find((v) => /google/i.test(v.name)) ||
+      pool.find((v) => /natural|neural|samantha/i.test(v.name)) ||
+      pool.find((v) => v.lang.toLowerCase() === bcp47.toLowerCase()) ||
+      pool[0];
+    return { voice, pitchOffset: 0.02, rateOffset: 1.02 };
+  }
+
+  if (chosenVoice === "Nova (Warm & Clear)") {
+    const voice =
+      pool.find((v) => /aria|jenny|samantha|google us english/i.test(v.name)) || pool[0];
+    return { voice, pitchOffset: 0.06, rateOffset: 0.99 };
+  }
+  if (chosenVoice === "Orion (Deep & Calm)") {
+    const voice =
+      pool.find((v) => /guy|david|daniel|google uk english male/i.test(v.name)) || pool[0];
+    return { voice, pitchOffset: -0.14, rateOffset: 0.96 };
+  }
+  if (chosenVoice === "Lyra (Bright & Crisp)") {
+    const voice =
+      pool.find((v) => /zira|victoria|google uk english female/i.test(v.name)) || pool[0];
+    return { voice, pitchOffset: 0.14, rateOffset: 1.04 };
+  }
+  if (chosenVoice === "Echo (Studio Neutral)") {
+    const voice = pool.find((v) => /mark|alex|google/i.test(v.name)) || pool[0];
+    return { voice, pitchOffset: 0, rateOffset: 1.0 };
+  }
+
+  // Exact system/browser voice picked by user
+  const exact = voices.find((v) => v.name === chosenVoice);
+  return { voice: exact || pool[0], pitchOffset: 0, rateOffset: 1.0 };
+}
+
 /** Render inline **bold**, `code`, and Gemini-style clickable [1] source pills. */
 function renderInline(text: string, sources: CitedSource[]): ReactNode[] {
   const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g;
@@ -84,7 +131,7 @@ function renderInline(text: string, sources: CitedSource[]): ReactNode[] {
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={i} className="font-semibold text-foreground">
+        <strong key={i} className="font-semibold">
           {part.slice(2, -2)}
         </strong>
       );
@@ -94,7 +141,7 @@ function renderInline(text: string, sources: CitedSource[]): ReactNode[] {
       return (
         <code
           key={i}
-          className="mx-0.5 rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[13px] text-foreground"
+          className="mx-0.5 rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[13px] text-secondary-foreground"
         >
           {part.slice(1, -1)}
         </code>
@@ -113,7 +160,7 @@ function renderInline(text: string, sources: CitedSource[]): ReactNode[] {
           <span
             key={i}
             title={src.title}
-            className="ml-1.5 inline-flex align-middle items-center rounded-full bg-accent/20 px-2.5 py-0.5 text-[11px] font-medium text-foreground"
+            className="ml-1.5 inline-flex align-middle items-center rounded-full bg-accent/25 px-2.5 py-0.5 text-[11px] font-medium"
           >
             {label}
           </span>
@@ -127,7 +174,7 @@ function renderInline(text: string, sources: CitedSource[]): ReactNode[] {
           target="_blank"
           rel="noreferrer"
           title={src.title}
-          className="ml-1.5 inline-flex align-middle items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent/25 hover:text-foreground"
+          className="ml-1.5 inline-flex align-middle items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           {label}
         </a>
@@ -146,7 +193,7 @@ function renderStructuredAnswer(content: string, sources: CitedSource[]): ReactN
     .filter(Boolean);
 
   return (
-    <div className="space-y-4 text-[15px] leading-7 text-foreground/95">
+    <div className="space-y-4 text-[15px] leading-7">
       {blocks.map((block, bIdx) => {
         const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
 
@@ -155,7 +202,7 @@ function renderStructuredAnswer(content: string, sources: CitedSource[]): ReactN
           const rest = lines.slice(1);
           return (
             <div key={bIdx} className="space-y-2 pt-1">
-              <h3 className="text-[16px] font-semibold tracking-tight text-foreground">
+              <h3 className="text-[16px] font-semibold tracking-tight">
                 {renderInline(heading, sources)}
               </h3>
               {rest.length > 0 && renderLines(rest, sources)}
@@ -180,7 +227,7 @@ function renderLines(lines: string[], sources: CitedSource[]): ReactNode {
           const body = match?.[2] ?? line;
           return (
             <li key={i} className="grid grid-cols-[1.5rem_1fr] items-baseline gap-1">
-              <span className="text-sm font-medium text-muted-foreground">{num}.</span>
+              <span className="text-sm font-medium opacity-70">{num}.</span>
               <span>{renderInline(body, sources)}</span>
             </li>
           );
@@ -197,7 +244,7 @@ function renderLines(lines: string[], sources: CitedSource[]): ReactNode {
           const body = line.replace(/^[-•*]\s+/, "");
           return (
             <li key={i} className="grid grid-cols-[1.25rem_1fr] items-baseline gap-1">
-              <span className="text-muted-foreground">•</span>
+              <span className="opacity-70">•</span>
               <span>{renderInline(body, sources)}</span>
             </li>
           );
@@ -235,7 +282,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
   if (turn.role === "user") {
     return (
       <div className="flex justify-end py-1">
-        <div className="max-w-[80%] rounded-3xl rounded-tr-md bg-secondary px-5 py-3 text-[15px] text-foreground shadow-sm">
+        <div className="max-w-[80%] rounded-3xl rounded-tr-md bg-secondary px-5 py-3 text-[15px] text-secondary-foreground shadow-sm">
           {turn.content}
         </div>
       </div>
@@ -267,8 +314,9 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
     const cleanText = stripMarkdownForSpeech(turn.content);
     if (!cleanText) return;
 
-    // Load user's Voice preferences (Spoken language, Style, Speed)
+    // Load user's Voice preferences (Narration voice, Spoken language, Style, Speed)
     let spokenLanguage = "English";
+    let narrationVoice = DEFAULT_VOICE_NAME;
     let voiceStyle = "Airy";
     let voiceSpeed = "Normal";
     try {
@@ -276,6 +324,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.spokenLanguage) spokenLanguage = parsed.spokenLanguage;
+        if (parsed.narrationVoice) narrationVoice = parsed.narrationVoice;
         if (parsed.voiceStyle) voiceStyle = parsed.voiceStyle;
         if (parsed.voiceSpeed) voiceSpeed = parsed.voiceSpeed;
       }
@@ -293,18 +342,19 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
       voiceSpeed === "Slow" ? 0.84 : voiceSpeed === "Fast" ? 1.24 : 1.0;
     const styleTuning = VOICE_STYLE_TUNING[voiceStyle] || VOICE_STYLE_TUNING.Airy;
 
+    const voices = window.speechSynthesis.getVoices();
+    const { voice, pitchOffset, rateOffset } = pickNarrationVoice(
+      voices,
+      narrationVoice,
+      bcp47
+    );
+
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = bcp47;
-    utterance.rate = Math.min(2, Math.max(0.5, baseRate * styleTuning.rateMul));
-    utterance.pitch = styleTuning.pitch;
-
-    const voices = window.speechSynthesis.getVoices();
-    const langPrefix = bcp47.split("-")[0].toLowerCase();
-    const matchingVoice =
-      voices.find((v) => v.lang.toLowerCase() === bcp47.toLowerCase()) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
-    if (matchingVoice) utterance.voice = matchingVoice;
+    if (voice) utterance.voice = voice;
+    utterance.rate = Math.min(2, Math.max(0.5, baseRate * styleTuning.rateMul * rateOffset));
+    utterance.pitch = Math.min(2, Math.max(0.5, styleTuning.pitch + pitchOffset));
 
     utterance.onstart = () => setSpeaking(true);
     utterance.onend = () => setSpeaking(false);
@@ -364,7 +414,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
 
   return (
     <div className="flex items-start gap-3.5 py-2">
-      <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-hive-pale">
+      <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-hive-pale text-hive-brown">
         <BeeMark className="h-5 w-5" />
       </span>
 
@@ -373,13 +423,13 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
         {renderStructuredAnswer(turn.content, sources)}
 
         {turn.correctedAnswer && (
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-1 text-xs font-medium text-foreground">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-accent/25 px-3 py-1 text-xs font-medium">
             <Check size={12} /> Learned your correction
           </p>
         )}
 
-        {/* Action row at the end of the answer (includes Mic / Speak Aloud button) */}
-        <div className="flex flex-wrap items-center gap-1 pt-1 text-muted-foreground">
+        {/* Action row at the end of the answer */}
+        <div className="flex flex-wrap items-center gap-1 pt-1 opacity-80">
           <button
             type="button"
             disabled={saving}
@@ -388,8 +438,8 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
             aria-label="Helpful"
             className={`inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors ${
               turn.rating === 1
-                ? "bg-accent/25 text-foreground"
-                : "hover:bg-secondary hover:text-foreground"
+                ? "bg-accent/30 opacity-100"
+                : "hover:bg-black/10"
             }`}
           >
             <ThumbsUp size={15} />
@@ -403,8 +453,8 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
             aria-label="Wrong"
             className={`inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors ${
               turn.rating === -1
-                ? "bg-destructive/15 text-destructive"
-                : "hover:bg-secondary hover:text-foreground"
+                ? "bg-destructive/20 text-destructive"
+                : "hover:bg-black/10"
             }`}
           >
             <ThumbsDown size={15} />
@@ -415,21 +465,21 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
             onClick={handleCopy}
             title="Copy answer"
             aria-label="Copy answer"
-            className="inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors hover:bg-secondary hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors hover:bg-black/10"
           >
             {copied ? <Check size={15} className="text-accent-strong" /> : <Copy size={15} />}
           </button>
 
-          {/* Read Aloud / Speak Answer Mic Sign */}
+          {/* Read Aloud Mic Sign — Charcoal (#2B2D30) + White icon on hover */}
           <button
             type="button"
             onClick={handleSpeakAloud}
             title={speaking ? "Stop speaking" : "Speak answer aloud"}
             aria-label={speaking ? "Stop speaking" : "Speak answer aloud"}
-            className={`inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors duration-200 ${
               speaking
-                ? "animate-pulse bg-accent/25 text-accent-strong"
-                : "hover:bg-secondary hover:text-foreground"
+                ? "animate-pulse bg-[#2B2D30] text-white"
+                : "hover:bg-[#2B2D30] hover:text-white"
             }`}
           >
             {speaking ? <Square size={14} /> : <Mic size={15} />}
@@ -439,7 +489,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
             type="button"
             disabled={saving}
             onClick={() => setTeaching((v) => !v)}
-            className="ml-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary hover:text-foreground"
+            className="ml-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/10"
           >
             <GraduationCap size={14} /> Teach Hive
           </button>
@@ -447,7 +497,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
 
         {/* Inline Teach / Correction Box */}
         {teaching && (
-          <div className="space-y-2 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
+          <div className="space-y-2 rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-sm">
             <p className="text-xs font-medium text-foreground">
               Teach Hive the better answer (saved immediately to Learned Memory &amp; DPO dataset)
             </p>
