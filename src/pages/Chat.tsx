@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUp,
   ArrowUpCircle,
@@ -17,6 +17,7 @@ import {
   Layers,
   Lightbulb,
   Loader2,
+  Lock,
   LogIn,
   LogOut,
   MessageSquare,
@@ -62,7 +63,7 @@ import { BeeMark } from "@/components/hive/HiveLogo";
 import HexCell from "@/components/hive/HexCell";
 import HexSwarmPanel, { ExpandedHexMode } from "@/components/hive/HexSwarmPanel";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
-import AccountSettingsView from "@/components/hive/AccountSettingsView";
+import AccountSettingsView, { SettingsTabId } from "@/components/hive/AccountSettingsView";
 import ChatMessageCard from "@/components/hive/ChatMessageCard";
 import {
   FestivalBackdrop,
@@ -91,12 +92,10 @@ const STARTERS = [
 ];
 
 const MODELS = [
-  { name: "Hive Stella", note: "Balanced for everyday work" },
-  { name: "Hive Bolt", note: "Fastest answers" },
-  { name: "Hive Everest", note: "Careful thinking for hard problems" },
+  { name: "Hive Stella", note: "Balanced for everyday work", proOnly: false },
+  { name: "Hive Bolt", note: "Fastest answers", proOnly: false },
+  { name: "Hive Everest", note: "Careful thinking for hard problems", proOnly: true },
 ];
-
-const SEASONAL_STORAGE_KEY = "hive_seasonal_themes";
 
 const menuBox = "rounded-2xl border-hive-tan p-1.5";
 const menuItem =
@@ -159,14 +158,6 @@ function saveUserProjects(key: string, projects: ProjectItem[]) {
   }
 }
 
-function getSavedSeasonalEnabled(): boolean {
-  try {
-    return localStorage.getItem(SEASONAL_STORAGE_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
 function pickGreeting(
   festival: FestivalInfo | null,
   exclude?: string,
@@ -219,28 +210,10 @@ function computeHexPx(): number {
 
 const Chat = () => {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
   const [params, setParams] = useSearchParams();
   const festivalOverride = params.get("festival");
-
-  const [seasonalEnabled, setSeasonalEnabled] = useState<boolean>(() =>
-    getSavedSeasonalEnabled()
-  );
-
-  // React immediately when user toggles seasonal decorations inside Settings
-  useEffect(() => {
-    const onSeasonalChange = (e: Event) => {
-      const detail = (e as CustomEvent<boolean>).detail;
-      if (typeof detail === "boolean") setSeasonalEnabled(detail);
-      else setSeasonalEnabled(getSavedSeasonalEnabled());
-    };
-    window.addEventListener("hive-seasonal-change", onSeasonalChange);
-    return () => window.removeEventListener("hive-seasonal-change", onSeasonalChange);
-  }, []);
-
-  const activeFestival = seasonalEnabled
-    ? detectActiveFestival(new Date(), festivalOverride)
-    : null;
+  const activeFestival = detectActiveFestival(new Date(), festivalOverride);
 
   const [isDark, setIsDark] = useState(() =>
     document.documentElement.classList.contains("dark")
@@ -258,6 +231,7 @@ const Chat = () => {
 
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1024);
   const [expandedHex, setExpandedHex] = useState<ExpandedHexMode>(null);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>("account");
 
   // Exact pixel lattice geometry so all 4 hexagons align 0.00px with the background hex grid
   const [hexPx, setHexPx] = useState(() => computeHexPx());
@@ -305,6 +279,7 @@ const Chat = () => {
   const query = params.get("q") ?? "";
 
   const storageScope = user?.id || "guest";
+  const planLabel = isAdmin ? "Pro plan" : "Free plan";
 
   const setView = (view: View) =>
     setParams((prev) => {
@@ -315,11 +290,17 @@ const Chat = () => {
       return next;
     });
 
+  const openSettingsTab = (tab: SettingsTabId = "account") => {
+    setSettingsTab(tab);
+    setView("account");
+    closeOnPhone();
+  };
+
   useEffect(() => {
     setGreetingBase(
-      pickGreeting(activeFestival, undefined, Boolean(festivalOverride && seasonalEnabled))
+      pickGreeting(activeFestival, undefined, Boolean(festivalOverride))
     );
-  }, [festivalOverride, seasonalEnabled]);
+  }, [festivalOverride]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -344,17 +325,6 @@ const Chat = () => {
     if (metaPalette || metaMode) {
       applyUserTheme(metaPalette || "default", metaMode || "light", true);
     }
-    if (typeof meta.seasonal_themes_enabled === "boolean") {
-      setSeasonalEnabled(meta.seasonal_themes_enabled);
-      try {
-        localStorage.setItem(
-          SEASONAL_STORAGE_KEY,
-          meta.seasonal_themes_enabled ? "on" : "off"
-        );
-      } catch {
-        // ignore
-      }
-    }
     if (typeof meta.language_code === "string") {
       const found = resolveLanguage(meta.language_code);
       if (found && found.code !== activeLanguage.code) {
@@ -376,6 +346,7 @@ const Chat = () => {
         fileRef.current?.click();
       } else if (e.key === ",") {
         e.preventDefault();
+        setSettingsTab("account");
         setView("account");
       } else if (e.key === "/") {
         e.preventDefault();
@@ -564,19 +535,18 @@ const Chat = () => {
     }
   };
 
-  // Resolve exact parent hexagon colors from the user's active palette
+  // Resolve exact parent hexagon colors from active palette
   const swarmBg =
     expandedHex === "pinned" ? "hsl(var(--hive-umber))" : "hsl(var(--hive-cocoa))";
   const swarmFg = "hsl(var(--hive-cream))";
   const swarmAccent = "hsl(var(--accent))";
   const swarmAccentFg = "hsl(var(--accent-foreground))";
 
-  // Faded yellow honeycomb grid (2–3 shades softer than --hive-honey) across all 3 base palettes
+  // Dark mode uses Photo 1's #2D2B55 twilight indigo; Light mode uses faded honey yellow
   const sidebarHexGridBg = isDark
-    ? "color-mix(in srgb, hsl(var(--hive-honey)) 42%, hsl(var(--hive-cocoa)))"
+    ? "#2D2B55"
     : "color-mix(in srgb, hsl(var(--hive-honey)) 52%, hsl(var(--hive-pale)))";
 
-  // Shared Antigravity-style composer block (centered when idle, docked at bottom when chatting)
   const composerBox = (
     <motion.form
       layout
@@ -747,21 +717,37 @@ const Chat = () => {
               sideOffset={8}
               className={cn(menuBox, "w-64")}
             >
-              {MODELS.map(({ name, note }) => (
-                <DropdownMenuItem
-                  key={name}
-                  className={menuItem}
-                  onSelect={() => setModel(name)}
-                >
-                  <span className="flex flex-col">
-                    <span className="font-medium">{name}</span>
-                    <span className="text-xs text-muted-foreground">{note}</span>
-                  </span>
-                  {model === name && (
-                    <Check size={16} className="ml-auto shrink-0 text-accent-strong" />
-                  )}
-                </DropdownMenuItem>
-              ))}
+              {MODELS.map(({ name, note, proOnly }) => {
+                const locked = proOnly && !isAdmin;
+                return (
+                  <DropdownMenuItem
+                    key={name}
+                    className={cn(menuItem, locked && "opacity-70")}
+                    onSelect={() => {
+                      if (locked) {
+                        toast.info("Hive Everest is a Pro model — paid plans are locked for new accounts.");
+                        return;
+                      }
+                      setModel(name);
+                    }}
+                  >
+                    <span className="flex flex-col">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        {name}
+                        {locked && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            <Lock size={9} /> Pro
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{note}</span>
+                    </span>
+                    {model === name && !locked && (
+                      <Check size={16} className="ml-auto shrink-0 text-accent-strong" />
+                    )}
+                  </DropdownMenuItem>
+                );
+              })}
             </DropdownMenuContent>
           </DropdownMenu>
           <button
@@ -822,7 +808,7 @@ const Chat = () => {
           </button>
         </div>
 
-        {/* Full-Size Faded Yellow Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion */}
+        {/* Full-Size Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion */}
         <div
           style={{ backgroundColor: sidebarHexGridBg }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
@@ -837,7 +823,6 @@ const Chat = () => {
               }}
               className="relative flex min-h-full w-full flex-col items-start"
             >
-              {/* Pixel-locked flat-top hexagonal background grid */}
               <svg
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 h-full w-full"
@@ -1001,8 +986,8 @@ const Chat = () => {
                   marginTop: -hexH * 0.5,
                 }}
                 className={cn(
-                  "bg-hive-pale text-hive-brown transition-colors",
-                  onAccount ? "bg-accent text-accent-foreground" : "hover:bg-hive-tan"
+                  "bg-hive-pale text-foreground transition-colors",
+                  onAccount ? "bg-accent text-accent-foreground" : "hover:opacity-95"
                 )}
               >
                 <DropdownMenu>
@@ -1028,7 +1013,7 @@ const Chat = () => {
                       <span className="max-w-[130px] truncate text-[13px] font-medium leading-tight">
                         {user && displayName ? displayName : "Personal workspace"}
                       </span>
-                      <span className="text-xs opacity-75">Free plan</span>
+                      <span className="text-xs opacity-75">{planLabel}</span>
                     </button>
                   </DropdownMenuTrigger>
 
@@ -1044,10 +1029,7 @@ const Chat = () => {
 
                     <DropdownMenuItem
                       className={menuItem}
-                      onSelect={() => {
-                        setView("account");
-                        closeOnPhone();
-                      }}
+                      onSelect={() => openSettingsTab("account")}
                     >
                       <Settings size={16} />
                       Settings
@@ -1095,11 +1077,7 @@ const Chat = () => {
                         <DropdownMenuSeparator className="bg-border" />
                         <DropdownMenuItem
                           className={menuItem}
-                          onSelect={() =>
-                            toast.info(
-                              "Your theme & language preferences are stored privately on your account and device."
-                            )
-                          }
+                          onSelect={() => openSettingsTab("privacy")}
                         >
                           Your privacy choices
                         </DropdownMenuItem>
@@ -1119,14 +1097,18 @@ const Chat = () => {
 
                     <DropdownMenuSeparator className="bg-border" />
 
-                    <DropdownMenuItem className={menuItem} onSelect={() => navigate("/#pricing")}>
+                    <DropdownMenuItem
+                      className={menuItem}
+                      onSelect={() => openSettingsTab("billing")}
+                    >
                       <ArrowUpCircle size={16} />
-                      Upgrade plan
+                      {isAdmin ? "Pro plan · Owner" : "Upgrade plan"}
+                      {!isAdmin && <Lock size={13} className="ml-auto text-muted-foreground" />}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
                       className={menuItem}
-                      onSelect={() => toast.info("Hive desktop & browser extensions are coming soon.")}
+                      onSelect={() => openSettingsTab("desktop")}
                     >
                       <MonitorSmartphone size={16} />
                       Get apps and extensions
@@ -1182,7 +1164,7 @@ const Chat = () => {
         id="main-content"
         className="relative flex min-w-0 flex-1 flex-col bg-background text-foreground transition-colors duration-300"
       >
-        {/* Original Palette Yellow Top Header (Main Workspace) */}
+        {/* Original Palette Yellow Top Header */}
         <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300 md:px-6">
           <div className="flex items-center gap-2 text-sm">
             {!menuOpen && (
@@ -1197,22 +1179,20 @@ const Chat = () => {
             <span className="text-accent-foreground/70">Workspace</span>
             <span className="text-accent-foreground/70">/</span>
             <span className="font-semibold">
-              {searching
-                ? "Search"
-                : onAccount
-                  ? "Settings"
-                  : onProjects
-                    ? "Projects"
-                    : "New chat"}
+              {searching ? "Search" : onProjects ? "Projects" : "New chat"}
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="rounded-full border border-hive-brown/20 bg-hive-cream/90 px-3 py-1 text-xs font-medium text-hive-brown">
-              Free plan
-            </span>
             <button
               type="button"
-              onClick={() => setView(onAccount ? null : "account")}
+              onClick={() => openSettingsTab("billing")}
+              className="rounded-full border border-hive-brown/20 bg-hive-cream/90 px-3 py-1 text-xs font-medium text-hive-brown transition-opacity hover:opacity-90"
+            >
+              {planLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => (onAccount ? setView(null) : openSettingsTab("account"))}
               aria-label="Settings"
               className="rounded-full p-1.5 text-accent-foreground transition-colors hover:bg-black/10"
               title="Settings (Ctrl+,)"
@@ -1229,10 +1209,8 @@ const Chat = () => {
           </div>
         </header>
 
-        {/* Optional Seasonal Corner Art, Sparkles & Particles (decorations only) */}
-        {!searching && !onAccount && !onProjects && (
-          <FestivalBackdrop festival={activeFestival} />
-        )}
+        {/* Seasonal Corner Art, Sparkles & Particles (decorations only) */}
+        {!searching && !onProjects && <FestivalBackdrop festival={activeFestival} />}
 
         {searching ? (
           <motion.section
@@ -1316,7 +1294,6 @@ const Chat = () => {
             </div>
           </motion.section>
         ) : onProjects ? (
-          /* Dedicated Projects Workspace inside Main Chat Window */
           <motion.section
             aria-label="Projects"
             initial={{ opacity: 0, y: 12 }}
@@ -1340,7 +1317,6 @@ const Chat = () => {
                 </Button>
               </div>
 
-              {/* Create New Project Card */}
               <form
                 onSubmit={handleCreateProject}
                 className="flex flex-col gap-3 rounded-2xl border border-hive-tan bg-card p-5 shadow-sm"
@@ -1370,7 +1346,6 @@ const Chat = () => {
                 </div>
               </form>
 
-              {/* Projects Grid */}
               {projects.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hive-tan bg-card/50 px-6 py-16 text-center">
                   <Folder size={34} className="mb-3 text-muted-foreground/70" />
@@ -1390,13 +1365,13 @@ const Chat = () => {
                       >
                         <div className="space-y-1">
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex min-w-0 items-center gap-2">
                               <Folder size={17} className="shrink-0 text-accent-strong" />
                               <h2 className="truncate text-base font-semibold text-foreground">
                                 {proj.name}
                               </h2>
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex shrink-0 items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => togglePin(proj.name)}
@@ -1446,18 +1421,7 @@ const Chat = () => {
               )}
             </div>
           </motion.section>
-        ) : onAccount ? (
-          <motion.section
-            aria-label="Account Settings"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-6"
-          >
-            <AccountSettingsView onClose={() => setView(null)} />
-          </motion.section>
         ) : turns.length === 0 ? (
-          /* Centered Welcome State */
           <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -1469,7 +1433,7 @@ const Chat = () => {
                 initial={{ scale: 0.6, rotate: -12 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.6, ease: "backOut" }}
-                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-hive-brown shadow-sm"
+                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-foreground shadow-sm"
               >
                 <BeeMark className="h-12 w-12" />
               </motion.span>
@@ -1502,7 +1466,6 @@ const Chat = () => {
             </motion.div>
           </div>
         ) : (
-          /* Active Chat State (messages scroll above, chat bar docked at bottom) */
           <div className="relative z-10 flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-y-auto px-4 py-6">
               <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 text-left">
@@ -1539,6 +1502,16 @@ const Chat = () => {
           Hive can make mistakes. Double-check important information.
         </p>
       </main>
+
+      {/* Floating Island Settings Modal (overlays active chat instead of filling the page!) */}
+      <AnimatePresence>
+        {onAccount && (
+          <AccountSettingsView
+            initialTab={settingsTab}
+            onClose={() => setView(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Keyboard Shortcuts Dialog (Ctrl+/) */}
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
