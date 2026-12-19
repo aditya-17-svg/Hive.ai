@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Default palette: charcoal and gold. */
+    /* Default light palette: charcoal and gold. */
     --hive-cream: 34 55% 95%;
     --hive-pale: 33 50% 88%;
     --hive-sand: 33 48% 82%;
@@ -99,59 +99,59 @@
     --hive-brown: 33 100% 15%;
   }
 
-  /* Midnight Indigo & Honey Gold Dark Theme (exact Photo 1 palette:
-     #1A1A1F, #2D2B55, #6A5ACD, #A678B9, #F0D9B5, #F4A62A) */
+  /* Common Dark Theme — Carbon Black (#212529), Gunmetal (#343A40),
+     Iron Grey (#495057), Slate Grey (#6C757D), Pale Slate (#ADB5BD) */
   :root.dark,
   :root.palette-harbor.dark,
   :root.palette-honey.dark {
-    --hive-brown: 240 9% 11%;   /* #1A1A1F */
-    --hive-cocoa: 243 33% 25%;  /* #2D2B55 */
-    --hive-umber: 248 53% 58%;  /* #6A5ACD */
-    --hive-tan: 283 32% 60%;    /* #A678B9 */
-    --hive-sand: 37 66% 83%;    /* #F0D9B5 */
-    --hive-pale: 243 30% 20%;
-    --hive-line: 248 36% 36%;
-    --hive-cream: 37 66% 83%;   /* #F0D9B5 */
-    --hive-honey: 37 90% 56%;   /* #F4A62A */
-    --hive-amber: 35 88% 48%;
+    --hive-brown: 210 11% 15%;   /* #212529 Carbon Black */
+    --hive-cocoa: 208 7% 46%;    /* #6C757D Slate Grey */
+    --hive-umber: 210 9% 31%;    /* #495057 Iron Grey */
+    --hive-pale: 210 10% 27%;    /* Deep Slate for dark cards/Hex 4 */
+    --hive-tan: 210 9% 38%;      /* Refined Iron Grey border */
+    --hive-sand: 210 11% 71%;    /* #ADB5BD Pale Slate */
+    --hive-line: 210 9% 31%;     /* #495057 Iron Grey */
+    --hive-cream: 210 17% 95%;   /* #F1F3F5 Crisp light text */
+    --hive-honey: 43 91% 52%;    /* #F4B315 Honey Gold accent */
+    --hive-amber: 37 85% 48%;    /* #E59312 Amber hover */
 
-    --background: 240 9% 11%;           /* #1A1A1F */
-    --foreground: 37 66% 83%;           /* #F0D9B5 */
+    --background: 210 10% 23%;           /* #343A40 Gunmetal */
+    --foreground: 210 17% 95%;           /* #F1F3F5 */
 
-    --card: 243 32% 17%;                /* deep twilight indigo */
-    --card-foreground: 37 66% 83%;      /* #F0D9B5 */
+    --card: 210 11% 15%;                 /* #212529 Carbon Black */
+    --card-foreground: 210 17% 95%;      /* #F1F3F5 */
 
-    --popover: 243 33% 15%;
-    --popover-foreground: 37 66% 83%;
+    --popover: 210 11% 15%;              /* #212529 Carbon Black */
+    --popover-foreground: 210 17% 95%;
 
-    --primary: 37 90% 56%;              /* #F4A62A */
-    --primary-foreground: 240 9% 11%;   /* #1A1A1F */
+    --primary: 43 91% 52%;               /* #F4B315 */
+    --primary-foreground: 210 11% 15%;   /* #212529 */
 
-    --secondary: 243 33% 25%;           /* #2D2B55 */
-    --secondary-foreground: 37 66% 83%; /* #F0D9B5 */
+    --secondary: 210 9% 31%;             /* #495057 Iron Grey */
+    --secondary-foreground: 210 17% 95%;
 
-    --muted: 243 30% 21%;
-    --muted-foreground: 283 32% 72%;    /* readable lavender from #A678B9 */
+    --muted: 210 10% 20%;
+    --muted-foreground: 210 11% 71%;     /* #ADB5BD Pale Slate */
 
-    --accent: 37 90% 56%;               /* #F4A62A */
-    --accent-foreground: 240 9% 11%;    /* #1A1A1F */
-    --accent-strong: 37 90% 56%;        /* #F4A62A */
+    --accent: 43 91% 52%;                /* #F4B315 */
+    --accent-foreground: 210 11% 15%;    /* #212529 */
+    --accent-strong: 43 91% 52%;
 
     --destructive: 0 72% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 248 42% 44%;              /* refined #6A5ACD border */
-    --input: 248 42% 44%;
-    --ring: 37 90% 56%;                 /* #F4A62A */
+    --border: 210 9% 35%;                /* subtle Iron Grey border */
+    --input: 210 9% 35%;
+    --ring: 43 91% 52%;
 
-    --sidebar-background: 240 9% 11%;
-    --sidebar-foreground: 37 66% 83%;
-    --sidebar-primary: 37 90% 56%;
-    --sidebar-primary-foreground: 240 9% 11%;
-    --sidebar-accent: 243 33% 25%;
-    --sidebar-accent-foreground: 37 66% 83%;
-    --sidebar-border: 248 42% 44%;
-    --sidebar-ring: 37 90% 56%;
+    --sidebar-background: 210 10% 23%;   /* #343A40 Gunmetal */
+    --sidebar-foreground: 210 17% 95%;
+    --sidebar-primary: 43 91% 52%;
+    --sidebar-primary-foreground: 210 11% 15%;
+    --sidebar-accent: 210 9% 31%;
+    --sidebar-accent-foreground: 210 17% 95%;
+    --sidebar-border: 210 9% 35%;
+    --sidebar-ring: 43 91% 52%;
   }
 
   /* Accessibility: Increased Contrast mode */
