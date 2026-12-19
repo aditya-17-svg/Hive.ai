@@ -928,12 +928,12 @@ const Chat = () => {
   const sidebarHexGridBg = userPrefs.sidebarBgColor || DEFAULT_SIDEBAR_BG;
 
   // Default chat background: Givry (#f8e5ce) warm sand in Light mode (or any user-chosen color in Light/Dark!)
-  const resolvedChatBg =
+    const resolvedChatBg =
     userPrefs.chatBgCustomSet && userPrefs.chatBgColor
       ? userPrefs.chatBgColor
       : isDark
         ? undefined
-        : userPrefs.chatBgColor || DEFAULT_CHAT_BG;
+        : DEFAULT_CHAT_BG;
 
   const chatBgDark = resolvedChatBg ? isHexColorDark(resolvedChatBg) : isDark;
 
