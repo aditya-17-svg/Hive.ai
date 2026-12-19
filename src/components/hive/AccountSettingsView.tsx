@@ -72,24 +72,26 @@ export type SettingsTabId =
   | "code"
   | "desktop";
 
-export const DEFAULT_SIDEBAR_BG = "#343A40";
+/** Common Light Theme Background Palette (Chat + Sidebar together) */
+export const DEFAULT_LIGHT_BG = "#E8D8C3";
 
-export const SIDEBAR_BG_PRESETS = [
-  { name: "Carbon Black", hex: "#212529" },
-  { name: "Gunmetal", hex: "#343A40" },
-  { name: "Iron Grey", hex: "#495057" },
-  { name: "Slate Grey", hex: "#6C757D" },
-  { name: "Pale Slate", hex: "#ADB5BD" },
-] as const;
-
-export const DEFAULT_CHAT_BG = "#E8D8C3";
-
-export const CHAT_BG_PRESETS = [
+export const LIGHT_BG_PRESETS = [
   { name: "Pale Sand", hex: "#E8D8C3" },
   { name: "Dune Cream", hex: "#F7EAD8" },
   { name: "Shell White", hex: "#FFF8EF" },
   { name: "Driftwood", hex: "#A98F78" },
   { name: "Sand Shadow", hex: "#5A4638" },
+] as const;
+
+/** Common Dark Theme Background Palette (Chat + Sidebar together) */
+export const DEFAULT_DARK_BG = "#343A40";
+
+export const DARK_BG_PRESETS = [
+  { name: "Carbon Black", hex: "#212529" },
+  { name: "Gunmetal", hex: "#343A40" },
+  { name: "Iron Grey", hex: "#495057" },
+  { name: "Slate Grey", hex: "#6C757D" },
+  { name: "Pale Slate", hex: "#ADB5BD" },
 ] as const;
 
 export const DEFAULT_VOICE_NAME = "Antigravity (Default)";
@@ -106,10 +108,8 @@ export const VOICE_STYLES = ["Buttery", "Airy", "Mellow", "Glassy", "Rounded"] a
 
 export interface HivePrefs {
   themeChoice: "system" | "light" | "dark";
-  sidebarBgColor: string;
-  sidebarBgCustomSet: boolean;
-  chatBgColor: string;
-  chatBgCustomSet: boolean;
+  lightBgColor: string;
+  darkBgColor: string;
   interfaceFont: string;
   responseFont: string;
   transcriptWidth: "narrow" | "standard" | "wide";
@@ -165,10 +165,8 @@ export interface HivePrefs {
 
 const DEFAULT_PREFS: HivePrefs = {
   themeChoice: "system",
-  sidebarBgColor: DEFAULT_SIDEBAR_BG,
-  sidebarBgCustomSet: false,
-  chatBgColor: DEFAULT_CHAT_BG,
-  chatBgCustomSet: false,
+  lightBgColor: DEFAULT_LIGHT_BG,
+  darkBgColor: DEFAULT_DARK_BG,
   interfaceFont: "Default · System",
   responseFont: "Match interface",
   transcriptWidth: "narrow",
@@ -264,7 +262,7 @@ const NAV_GROUPS: {
   },
   {
     items: [
-      { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light sidebar chat background pale sand dune cream shell white driftwood sand shadow gunmetal grey color font zoom width motion contrast popups accessibility" },
+      { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light sidebar chat background pale sand dune cream shell white driftwood sand shadow gunmetal carbon black iron slate grey color font zoom width motion contrast popups accessibility" },
       { id: "your-hive", label: "Your Hive", icon: HiveBeeNavIcon, keywords: "instructions memory custom prompt personal" },
       { id: "capabilities", label: "Capabilities", icon: Briefcase, keywords: "charts files voice narration antigravity language spoken dictation style buttery airy mellow glassy rounded microphone speakers computer use connectors sandbox" },
       { id: "notifications", label: "Notifications", icon: Bell, keywords: "push email alerts replies artifacts" },
@@ -346,8 +344,8 @@ function loadPrefs(key: string): HivePrefs {
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw);
     const merged: HivePrefs = { ...DEFAULT_PREFS, ...parsed };
-    if (!merged.sidebarBgColor) merged.sidebarBgColor = DEFAULT_SIDEBAR_BG;
-    if (!merged.chatBgColor || !merged.chatBgCustomSet) merged.chatBgColor = DEFAULT_CHAT_BG;
+    if (!merged.lightBgColor) merged.lightBgColor = DEFAULT_LIGHT_BG;
+    if (!merged.darkBgColor) merged.darkBgColor = DEFAULT_DARK_BG;
     if (!merged.narrationVoice) merged.narrationVoice = DEFAULT_VOICE_NAME;
     if (merged.breakInterval === "none" || !merged.breakInterval) merged.breakInterval = "45";
     if ((merged.breakUnit as string) === "none" || !merged.breakUnit) merged.breakUnit = "min";
@@ -604,22 +602,14 @@ const AccountSettingsView = ({
 
     setPrefs((prev) => ({
       ...prev,
-      sidebarBgColor:
-        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
-          ? (meta.sidebar_bg_color as string)
-          : prev.sidebarBgColor,
-      sidebarBgCustomSet:
-        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
-          ? true
-          : prev.sidebarBgCustomSet,
-      chatBgColor:
-        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
-          ? (meta.chat_bg_color as string)
-          : prev.chatBgColor,
-      chatBgCustomSet:
-        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
-          ? true
-          : prev.chatBgCustomSet,
+      lightBgColor:
+        typeof meta.light_bg_color === "string" && meta.light_bg_color
+          ? (meta.light_bg_color as string)
+          : prev.lightBgColor,
+      darkBgColor:
+        typeof meta.dark_bg_color === "string" && meta.dark_bg_color
+          ? (meta.dark_bg_color as string)
+          : prev.darkBgColor,
     }));
   }, [user]);
 
@@ -667,52 +657,17 @@ const AccountSettingsView = ({
     }
   };
 
-  const handleSidebarBgChange = (hex: string, markCustom = true) => {
-    setPrefs((prev) => {
-      const next: HivePrefs = {
-        ...prev,
-        sidebarBgColor: hex,
-        sidebarBgCustomSet: markCustom,
-      };
-      try {
-        localStorage.setItem(prefsKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      window.dispatchEvent(new CustomEvent("hive-prefs-change", { detail: next }));
-      return next;
-    });
+  const handleLightBgChange = (hex: string) => {
+    setPref("lightBgColor", hex);
     if (user) {
-      void supabase.auth.updateUser({
-        data: { sidebar_bg_color: markCustom ? hex : "" },
-      });
+      void supabase.auth.updateUser({ data: { light_bg_color: hex } });
     }
   };
 
-  const handleChatBgChange = (hex: string, markCustom = true) => {
-    setPrefs((prev) => {
-      const next: HivePrefs = {
-        ...prev,
-        chatBgColor: hex,
-        chatBgCustomSet: markCustom,
-        sidebarBgColor: hex,
-        sidebarBgCustomSet: false,
-      };
-      try {
-        localStorage.setItem(prefsKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      window.dispatchEvent(new CustomEvent("hive-prefs-change", { detail: next }));
-      return next;
-    });
+  const handleDarkBgChange = (hex: string) => {
+    setPref("darkBgColor", hex);
     if (user) {
-      void supabase.auth.updateUser({
-        data: {
-          chat_bg_color: markCustom ? hex : "",
-          sidebar_bg_color: "",
-        },
-      });
+      void supabase.auth.updateUser({ data: { dark_bg_color: hex } });
     }
   };
 
@@ -1342,19 +1297,21 @@ const AccountSettingsView = ({
                         </div>
                       </SettingRow>
 
-                      {/* Chat Background Color Customization (also updates sidebar automatically) */}
+                      {/* Common Light Theme Background (Chat + Sidebar together) */}
                       <div className="border-b border-border/50 py-3.5">
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                           <div className="space-y-0.5">
-                            <p className="text-sm font-medium text-foreground">Chat background</p>
+                            <p className="text-sm font-medium text-foreground">
+                              Light theme background
+                            </p>
                             <p className="text-xs text-muted-foreground">
-                              Default is Pale Sand (#E8D8C3). Changes both chat &amp; sidebar together.
+                              Common for chat &amp; sidebar in Light mode (default Pale Sand #E8D8C3).
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            {CHAT_BG_PRESETS.map((swatch) => {
+                            {LIGHT_BG_PRESETS.map((swatch) => {
                               const active =
-                                prefs.chatBgColor.toLowerCase() === swatch.hex.toLowerCase();
+                                prefs.lightBgColor.toLowerCase() === swatch.hex.toLowerCase();
                               const darkSwatch = isHexColorDark(swatch.hex);
                               return (
                                 <button
@@ -1362,7 +1319,7 @@ const AccountSettingsView = ({
                                   type="button"
                                   title={`${swatch.name} (${swatch.hex})`}
                                   aria-label={`${swatch.name} (${swatch.hex})`}
-                                  onClick={() => handleChatBgChange(swatch.hex, true)}
+                                  onClick={() => handleLightBgChange(swatch.hex)}
                                   style={{ backgroundColor: swatch.hex }}
                                   className={cn(
                                     "relative flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform duration-150 hover:scale-110 active:scale-95",
@@ -1382,23 +1339,24 @@ const AccountSettingsView = ({
                             })}
 
                             <label
-                              title="Pick any custom chat background color"
+                              title="Pick any custom light theme background"
                               className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
                             >
                               <input
                                 type="color"
-                                value={prefs.chatBgColor}
-                                onChange={(e) => handleChatBgChange(e.target.value, true)}
-                                aria-label="Custom chat background color"
+                                value={prefs.lightBgColor}
+                                onChange={(e) => handleLightBgChange(e.target.value)}
+                                aria-label="Custom light theme background color"
                                 className="h-4 w-4 cursor-pointer rounded-full border-0 bg-transparent p-0"
                               />
                               <span>Custom</span>
                             </label>
 
-                            {prefs.chatBgCustomSet && (
+                            {prefs.lightBgColor.toLowerCase() !==
+                              DEFAULT_LIGHT_BG.toLowerCase() && (
                               <button
                                 type="button"
-                                onClick={() => handleChatBgChange(DEFAULT_CHAT_BG, false)}
+                                onClick={() => handleLightBgChange(DEFAULT_LIGHT_BG)}
                                 className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                               >
                                 Reset
@@ -1408,27 +1366,29 @@ const AccountSettingsView = ({
                         </div>
                       </div>
 
-                      {/* Sidebar Honeycomb Background Color Override */}
+                      {/* Common Dark Theme Background (Chat + Sidebar together) */}
                       <div className="border-b border-border/50 py-3.5">
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                           <div className="space-y-0.5">
-                            <p className="text-sm font-medium text-foreground">Sidebar background</p>
+                            <p className="text-sm font-medium text-foreground">
+                              Dark theme background
+                            </p>
                             <p className="text-xs text-muted-foreground">
-                              Automatically matches your chat background, or pick a separate sidebar color.
+                              Common for chat &amp; sidebar in Dark mode (default Gunmetal #343A40).
                             </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            {SIDEBAR_BG_PRESETS.map((swatch) => {
+                            {DARK_BG_PRESETS.map((swatch) => {
                               const active =
-                                prefs.sidebarBgCustomSet &&
-                                prefs.sidebarBgColor.toLowerCase() === swatch.hex.toLowerCase();
+                                prefs.darkBgColor.toLowerCase() === swatch.hex.toLowerCase();
+                              const darkSwatch = isHexColorDark(swatch.hex);
                               return (
                                 <button
                                   key={swatch.hex}
                                   type="button"
                                   title={`${swatch.name} (${swatch.hex})`}
                                   aria-label={`${swatch.name} (${swatch.hex})`}
-                                  onClick={() => handleSidebarBgChange(swatch.hex, true)}
+                                  onClick={() => handleDarkBgChange(swatch.hex)}
                                   style={{ backgroundColor: swatch.hex }}
                                   className={cn(
                                     "relative flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform duration-150 hover:scale-110 active:scale-95",
@@ -1440,9 +1400,7 @@ const AccountSettingsView = ({
                                   {active && (
                                     <Check
                                       size={13}
-                                      className={
-                                        swatch.hex === "#ADB5BD" ? "text-black" : "text-white"
-                                      }
+                                      className={darkSwatch ? "text-white" : "text-black"}
                                     />
                                   )}
                                 </button>
@@ -1450,26 +1408,27 @@ const AccountSettingsView = ({
                             })}
 
                             <label
-                              title="Pick any custom sidebar color"
+                              title="Pick any custom dark theme background"
                               className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
                             >
                               <input
                                 type="color"
-                                value={prefs.sidebarBgColor}
-                                onChange={(e) => handleSidebarBgChange(e.target.value, true)}
-                                aria-label="Custom sidebar color"
+                                value={prefs.darkBgColor}
+                                onChange={(e) => handleDarkBgChange(e.target.value)}
+                                aria-label="Custom dark theme background color"
                                 className="h-4 w-4 cursor-pointer rounded-full border-0 bg-transparent p-0"
                               />
                               <span>Custom</span>
                             </label>
 
-                            {prefs.sidebarBgCustomSet && (
+                            {prefs.darkBgColor.toLowerCase() !==
+                              DEFAULT_DARK_BG.toLowerCase() && (
                               <button
                                 type="button"
-                                onClick={() => handleSidebarBgChange(prefs.chatBgColor, false)}
+                                onClick={() => handleDarkBgChange(DEFAULT_DARK_BG)}
                                 className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                               >
-                                Match chat
+                                Reset
                               </button>
                             )}
                           </div>
@@ -2272,17 +2231,17 @@ const AccountSettingsView = ({
                         )}
                       </div>
 
-                      <div className="w-full max-w-[200px] shrink-0 rounded-xl border border-border/70 bg-[#1A1A1F] p-3 font-mono text-[10px] text-[#F0D9B5] shadow-inner">
+                      <div className="w-full max-w-[200px] shrink-0 rounded-xl border border-border/70 bg-[#212529] p-3 font-mono text-[10px] text-[#F1F3F5] shadow-inner">
                         <div className="mb-2 flex items-center gap-1.5">
                           <span className="h-2 w-2 rounded-full bg-red-500/80" />
                           <span className="h-2 w-2 rounded-full bg-yellow-400/80" />
                           <span className="h-2 w-2 rounded-full bg-green-500/80" />
                         </div>
-                        <div className="flex items-center gap-1.5 text-[#F4A62A]">
+                        <div className="flex items-center gap-1.5 text-[#F4B315]">
                           <Terminal size={11} />
                           <span>hive-ai serve</span>
                         </div>
-                        <p className="mt-1 text-[9px] text-[#A678B9]">
+                        <p className="mt-1 text-[9px] text-[#ADB5BD]">
                           &gt; Ready on 127.0.0.1:8000
                         </p>
                       </div>
