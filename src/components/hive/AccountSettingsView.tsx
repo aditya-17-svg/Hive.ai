@@ -26,6 +26,7 @@ import {
   Sun,
   Terminal,
   User,
+  Volume2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -82,11 +83,33 @@ export const SIDEBAR_BG_PRESETS = [
   { name: "Pale Slate", hex: "#ADB5BD" },
 ] as const;
 
+export const DEFAULT_CHAT_BG = "#f8e5ce";
+
+export const CHAT_BG_PRESETS = [
+  { name: "Givry", hex: "#f8e5ce" },
+  { name: "Marzipan", hex: "#f7d196" },
+  { name: "Tussock", hex: "#ca8e56" },
+  { name: "Sepia", hex: "#763b16" },
+  { name: "Van Cleef", hex: "#45220d" },
+] as const;
+
+export const DEFAULT_VOICE_NAME = "Antigravity (Default)";
+
+export const VOICE_PERSONAS = [
+  "Antigravity (Default)",
+  "Nova (Warm & Clear)",
+  "Orion (Deep & Calm)",
+  "Lyra (Bright & Crisp)",
+  "Echo (Studio Neutral)",
+] as const;
+
 export const VOICE_STYLES = ["Buttery", "Airy", "Mellow", "Glassy", "Rounded"] as const;
 
 export interface HivePrefs {
   themeChoice: "system" | "light" | "dark";
   sidebarBgColor: string;
+  chatBgColor: string;
+  chatBgCustomSet: boolean;
   interfaceFont: string;
   responseFont: string;
   transcriptWidth: "narrow" | "standard" | "wide";
@@ -107,6 +130,7 @@ export interface HivePrefs {
   speakers: string;
   spokenLanguage: string;
   dictationLanguage: string;
+  narrationVoice: string;
   holdToRecord: boolean;
   voiceStyle: string;
   voiceSpeed: string;
@@ -142,6 +166,8 @@ export interface HivePrefs {
 const DEFAULT_PREFS: HivePrefs = {
   themeChoice: "system",
   sidebarBgColor: DEFAULT_SIDEBAR_BG,
+  chatBgColor: DEFAULT_CHAT_BG,
+  chatBgCustomSet: false,
   interfaceFont: "Default · System",
   responseFont: "Match interface",
   transcriptWidth: "narrow",
@@ -162,6 +188,7 @@ const DEFAULT_PREFS: HivePrefs = {
   speakers: "Same as system",
   spokenLanguage: "English",
   dictationLanguage: "Auto",
+  narrationVoice: DEFAULT_VOICE_NAME,
   holdToRecord: true,
   voiceStyle: "Airy",
   voiceSpeed: "Normal",
@@ -237,9 +264,9 @@ const NAV_GROUPS: {
   },
   {
     items: [
-      { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light sidebar gunmetal grey color font zoom width motion contrast popups accessibility" },
+      { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light sidebar chat background sand givry marzipan tussock sepia van cleef gunmetal grey color font zoom width motion contrast popups accessibility" },
       { id: "your-hive", label: "Your Hive", icon: HiveBeeNavIcon, keywords: "instructions memory custom prompt personal" },
-      { id: "capabilities", label: "Capabilities", icon: Briefcase, keywords: "charts files voice language spoken dictation style buttery airy mellow glassy rounded microphone speakers computer use connectors sandbox" },
+      { id: "capabilities", label: "Capabilities", icon: Briefcase, keywords: "charts files voice narration antigravity language spoken dictation style buttery airy mellow glassy rounded microphone speakers computer use connectors sandbox" },
       { id: "notifications", label: "Notifications", icon: Bell, keywords: "push email alerts replies artifacts" },
       { id: "privacy", label: "Privacy", icon: ShieldCheck, keywords: "data export cookies location model training delete sessions" },
       { id: "wellbeing", label: "Wellbeing", icon: Heart, keywords: "break reminders quiet hours all days focus reflect report" },
@@ -267,6 +294,16 @@ const ALLOWED_AVATAR_TYPES: Record<string, string> = {
 
 const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+export function isHexColorDark(hex: string): boolean {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.5;
+}
 
 function detectDeviceLabel(): string {
   const ua = navigator.userAgent;
@@ -310,6 +347,8 @@ function loadPrefs(key: string): HivePrefs {
     const parsed = JSON.parse(raw);
     const merged: HivePrefs = { ...DEFAULT_PREFS, ...parsed };
     if (!merged.sidebarBgColor) merged.sidebarBgColor = DEFAULT_SIDEBAR_BG;
+    if (!merged.chatBgColor) merged.chatBgColor = DEFAULT_CHAT_BG;
+    if (!merged.narrationVoice) merged.narrationVoice = DEFAULT_VOICE_NAME;
     if (merged.breakInterval === "none" || !merged.breakInterval) merged.breakInterval = "45";
     if ((merged.breakUnit as string) === "none" || !merged.breakUnit) merged.breakUnit = "min";
     if (!VOICE_STYLES.includes(merged.voiceStyle as (typeof VOICE_STYLES)[number])) {
@@ -494,12 +533,28 @@ const AccountSettingsView = ({
   const [avatarUrl, setAvatarUrl] = useState("");
   const [palette, setPalette] = useState<PaletteId>(() => getSavedUserTheme().palette);
   const [prefs, setPrefs] = useState<HivePrefs>(() => loadPrefs(prefsKey));
+  const [systemVoices, setSystemVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingEmail, setSavingEmail] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+
+  // Load installed browser/OS narration voices dynamically
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const syncVoices = () => {
+      const list = window.speechSynthesis.getVoices();
+      const deduped = Array.from(new Map(list.map((v) => [v.name, v])).values()).slice(0, 28);
+      setSystemVoices(deduped);
+    };
+    syncVoices();
+    window.speechSynthesis.onvoiceschanged = syncVoices;
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
+  }, []);
 
   // Close floating island on Escape
   useEffect(() => {
@@ -535,9 +590,21 @@ const AccountSettingsView = ({
     const saved = getSavedUserTheme();
     setPalette((meta.theme_palette as PaletteId) || saved.palette);
 
-    if (typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color) {
-      setPrefs((prev) => ({ ...prev, sidebarBgColor: meta.sidebar_bg_color as string }));
-    }
+    setPrefs((prev) => ({
+      ...prev,
+      sidebarBgColor:
+        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
+          ? (meta.sidebar_bg_color as string)
+          : prev.sidebarBgColor,
+      chatBgColor:
+        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
+          ? (meta.chat_bg_color as string)
+          : prev.chatBgColor,
+      chatBgCustomSet:
+        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
+          ? true
+          : prev.chatBgCustomSet,
+    }));
   }, [user]);
 
   const setPref = <K extends keyof HivePrefs>(key: K, value: HivePrefs[K]) => {
@@ -589,6 +656,76 @@ const AccountSettingsView = ({
     if (user) {
       void supabase.auth.updateUser({ data: { sidebar_bg_color: hex } });
     }
+  };
+
+  const handleChatBgChange = (hex: string, markCustom = true) => {
+    setPrefs((prev) => {
+      const next: HivePrefs = {
+        ...prev,
+        chatBgColor: hex,
+        chatBgCustomSet: markCustom,
+      };
+      try {
+        localStorage.setItem(prefsKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(new CustomEvent("hive-prefs-change", { detail: next }));
+      return next;
+    });
+    if (user) {
+      void supabase.auth.updateUser({ data: { chat_bg_color: markCustom ? hex : "" } });
+    }
+  };
+
+  const handlePreviewVoice = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      toast.error("Voice preview is not supported in this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      "Hello, I am Hive AI. Here is how your answers will sound aloud."
+    );
+    const voices = window.speechSynthesis.getVoices();
+    const chosen = prefs.narrationVoice || DEFAULT_VOICE_NAME;
+
+    if (chosen === DEFAULT_VOICE_NAME) {
+      const preferred =
+        voices.find((v) => /google us english/i.test(v.name)) ||
+        voices.find((v) => /microsoft aria.*natural/i.test(v.name)) ||
+        voices.find((v) => /google uk english female/i.test(v.name)) ||
+        voices.find((v) => /natural|neural|google/i.test(v.name) && v.lang.startsWith("en")) ||
+        voices.find((v) => v.lang.startsWith("en"));
+      if (preferred) utterance.voice = preferred;
+      utterance.pitch = 1.02;
+      utterance.rate = 1.02;
+    } else if (chosen === "Nova (Warm & Clear)") {
+      const v = voices.find((x) => /aria|jenny|samantha|google us english/i.test(x.name));
+      if (v) utterance.voice = v;
+      utterance.pitch = 1.08;
+      utterance.rate = 0.99;
+    } else if (chosen === "Orion (Deep & Calm)") {
+      const v = voices.find((x) => /guy|david|daniel|google uk english male/i.test(x.name));
+      if (v) utterance.voice = v;
+      utterance.pitch = 0.86;
+      utterance.rate = 0.96;
+    } else if (chosen === "Lyra (Bright & Crisp)") {
+      const v = voices.find((x) => /zira|victoria|google uk english female/i.test(x.name));
+      if (v) utterance.voice = v;
+      utterance.pitch = 1.16;
+      utterance.rate = 1.05;
+    } else if (chosen === "Echo (Studio Neutral)") {
+      const v = voices.find((x) => /mark|alex|google/i.test(x.name));
+      if (v) utterance.voice = v;
+      utterance.pitch = 0.98;
+      utterance.rate = 1.0;
+    } else {
+      const exact = voices.find((v) => v.name === chosen);
+      if (exact) utterance.voice = exact;
+    }
+
+    window.speechSynthesis.speak(utterance);
   };
 
   const handleAvatarUpload = async (file: File) => {
@@ -1077,7 +1214,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 3. APPEARANCE (Includes Photo 2 Gunmetal default + Sidebar Color Customization) */}
+            {/* 3. APPEARANCE (Includes Sidebar Grey Swatches + Warm Sand Chat Background Swatches) */}
             {activeTab === "appearance" && (
               <div className="space-y-6">
                 <div>
@@ -1137,6 +1274,72 @@ const AccountSettingsView = ({
                       ))}
                     </div>
                   </SettingRow>
+
+                  {/* Chat Background Color Customization (Default: Givry #f8e5ce Warm Sand) */}
+                  <div className="border-b border-border/50 py-3.5">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium text-foreground">Chat background</p>
+                        <p className="text-xs text-muted-foreground">
+                          Default is Givry warm sand (#f8e5ce). Pick a sand tone or any custom color.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {CHAT_BG_PRESETS.map((swatch) => {
+                          const active =
+                            prefs.chatBgColor.toLowerCase() === swatch.hex.toLowerCase();
+                          const darkSwatch = isHexColorDark(swatch.hex);
+                          return (
+                            <button
+                              key={swatch.hex}
+                              type="button"
+                              title={`${swatch.name} (${swatch.hex})`}
+                              aria-label={`${swatch.name} (${swatch.hex})`}
+                              onClick={() => handleChatBgChange(swatch.hex, true)}
+                              style={{ backgroundColor: swatch.hex }}
+                              className={cn(
+                                "relative flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110",
+                                active
+                                  ? "border-accent ring-2 ring-accent/40"
+                                  : "border-black/30"
+                              )}
+                            >
+                              {active && (
+                                <Check
+                                  size={13}
+                                  className={darkSwatch ? "text-white" : "text-black"}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+
+                        <label
+                          title="Pick any custom chat background color"
+                          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                        >
+                          <input
+                            type="color"
+                            value={prefs.chatBgColor}
+                            onChange={(e) => handleChatBgChange(e.target.value, true)}
+                            aria-label="Custom chat background color"
+                            className="h-4 w-4 cursor-pointer rounded-full border-0 bg-transparent p-0"
+                          />
+                          <span>Custom</span>
+                        </label>
+
+                        {prefs.chatBgCustomSet && (
+                          <button
+                            type="button"
+                            onClick={() => handleChatBgChange(DEFAULT_CHAT_BG, false)}
+                            className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
 
                   {/* Sidebar Honeycomb Background Color Customization (Default: Gunmetal #343A40) */}
                   <div className="border-b border-border/50 py-3.5">
@@ -1399,7 +1602,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 5. CAPABILITIES (Free-type language fill boxes + Photo 1 exact 5 Voice Styles) */}
+            {/* 5. CAPABILITIES (Antigravity Narration Voice Selector + Free-Type Languages + 5 Styles) */}
             {activeTab === "capabilities" && (
               <div className="space-y-6">
                 <div>
@@ -1468,6 +1671,45 @@ const AccountSettingsView = ({
                     </Select>
                   </SettingRow>
 
+                  {/* Antigravity Default Narration Voice + User Voice Switcher & Preview */}
+                  <SettingRow
+                    title="Narration voice"
+                    description="Default matches Antigravity's clear AI voice — switch anytime"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Select
+                        value={prefs.narrationVoice}
+                        onValueChange={(v) => setPref("narrationVoice", v)}
+                      >
+                        <SelectTrigger className="h-8 w-48 bg-background/70 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-64">
+                          {VOICE_PERSONAS.map((persona) => (
+                            <SelectItem key={persona} value={persona}>
+                              {persona}
+                            </SelectItem>
+                          ))}
+                          {systemVoices.map((v) => (
+                            <SelectItem key={v.name} value={v.name}>
+                              {v.name} ({v.lang})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handlePreviewVoice}
+                        title="Preview selected voice"
+                        className="h-8 px-2.5"
+                      >
+                        <Volume2 size={14} />
+                      </Button>
+                    </div>
+                  </SettingRow>
+
                   {/* Free-type Spoken Language Fill Box (all major world languages, no dropdown) */}
                   <SettingRow
                     title="Spoken language"
@@ -1500,7 +1742,7 @@ const AccountSettingsView = ({
                     />
                   </SettingRow>
 
-                  {/* Exact 5 Voice Styles from Photo 1: Buttery, Airy, Mellow, Glassy, Rounded */}
+                  {/* Exact 5 Voice Styles: Buttery, Airy, Mellow, Glassy, Rounded */}
                   <SettingRow title="Style">
                     <Select value={prefs.voiceStyle} onValueChange={(v) => setPref("voiceStyle", v)}>
                       <SelectTrigger className="h-8 w-32 border-transparent bg-transparent text-xs hover:bg-secondary/60">
@@ -1734,7 +1976,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 8. WELLBEING (User-adjustable Break Reminders + "All" circle in Quiet Hours) */}
+            {/* 8. WELLBEING */}
             {activeTab === "wellbeing" && (
               <div className="space-y-6">
                 <div>
@@ -1763,7 +2005,6 @@ const AccountSettingsView = ({
                       />
                     </div>
 
-                    {/* User-adjustable custom interval + unit */}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span className="text-xs text-muted-foreground">Remind me every</span>
                       <Input
@@ -1798,7 +2039,6 @@ const AccountSettingsView = ({
                     </div>
                   </div>
 
-                  {/* Quiet hours with S M T W T F S + All circle */}
                   <div className="border-b border-border/50 py-3.5">
                     <p className="text-sm font-medium text-foreground">Quiet hours</p>
                     <p className="mb-3 text-xs text-muted-foreground">
@@ -1829,7 +2069,6 @@ const AccountSettingsView = ({
                         );
                       })}
 
-                      {/* Extra "All" circle to select / deselect all 7 days */}
                       <button
                         type="button"
                         onClick={() => setPref("quietDays", allDaysSelected ? [] : ALL_DAYS)}
@@ -1920,7 +2159,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 10. CODE (Paid plan locked for all new users except owner) */}
+            {/* 10. CODE */}
             {activeTab === "code" && (
               <div className="space-y-4">
                 <div className="flex flex-col justify-between gap-5 rounded-2xl border border-border/80 bg-background/70 p-5 sm:flex-row sm:items-center">
