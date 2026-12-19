@@ -16,7 +16,6 @@ import {
   Keyboard,
   Layers,
   Lightbulb,
-  Loader2,
   Lock,
   LogIn,
   LogOut,
@@ -66,9 +65,11 @@ import HexCell from "@/components/hive/HexCell";
 import HexSwarmPanel, { ExpandedHexMode } from "@/components/hive/HexSwarmPanel";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
 import AccountSettingsView, {
+  DEFAULT_CHAT_BG,
   DEFAULT_SIDEBAR_BG,
   HivePrefs,
   SettingsTabId,
+  isHexColorDark,
 } from "@/components/hive/AccountSettingsView";
 import ChatMessageCard from "@/components/hive/ChatMessageCard";
 import {
@@ -131,6 +132,8 @@ const SPEECH_LOCALE_MAP: Record<string, string> = {
   id: "id-ID",
 };
 
+const SILENCE_CUTOFF_MS = 30_000;
+
 const menuBox = "rounded-2xl border-hive-tan p-1.5";
 const menuItem =
   "cursor-pointer gap-3 rounded-lg px-3 py-2 text-sm focus:bg-secondary focus:text-foreground";
@@ -153,6 +156,111 @@ interface ProjectItem {
   description: string;
   createdAt: string;
 }
+
+/** Crisp Web Audio activation/deactivation tone for the microphone (zero audio files needed) */
+function playMicChime(mode: "on" | "off") {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const notes = mode === "on" ? [523.25, 783.99] : [622.25, 415.3];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      const start = now + idx * 0.085;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(mode === "on" ? 0.14 : 0.1, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.15);
+    });
+
+    window.setTimeout(() => {
+      void ctx.close();
+    }, 380);
+  } catch {
+    // ignore audio autoplay restrictions
+  }
+}
+
+/** Antigravity-style orbital pulse + staggered floating wave + thought shimmer bars */
+const HiveThinkingLoader = () => (
+  <motion.div
+    initial={{ opacity: 0, y: 8 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -4 }}
+    transition={{ duration: 0.25, ease: "easeOut" }}
+    className="flex items-start gap-3.5 py-2"
+  >
+    {/* Orbital glow ring around Hive Bee emblem */}
+    <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center">
+      <motion.span
+        animate={{ rotate: 360 }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
+        style={{
+          background:
+            "conic-gradient(from 0deg, transparent 0deg, #F4A62A 130deg, #6A5ACD 240deg, transparent 360deg)",
+        }}
+        className="absolute inset-0 rounded-full opacity-90"
+      />
+      <span className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full bg-hive-pale text-hive-brown shadow-sm">
+        <BeeMark className="h-4 w-4" />
+      </span>
+    </div>
+
+    {/* Antigravity thinking pill + staggered wave dots + subtle skeleton stream */}
+    <div className="min-w-0 flex-1 space-y-2.5 pt-1">
+      <div className="inline-flex items-center gap-2.5 rounded-full border border-border/70 bg-card/85 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-1">
+          {[0, 1, 2].map((i) => (
+            <motion.span
+              key={i}
+              animate={{
+                y: [0, -4, 0],
+                opacity: [0.35, 1, 0.35],
+                scale: [0.85, 1.15, 0.85],
+              }}
+              transition={{
+                duration: 1.05,
+                repeat: Infinity,
+                delay: i * 0.16,
+                ease: "easeInOut",
+              }}
+              className="h-1.5 w-1.5 rounded-full bg-accent-strong"
+            />
+          ))}
+        </div>
+        <motion.span
+          animate={{ opacity: [0.6, 1, 0.6] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+          className="text-xs font-medium tracking-wide text-foreground"
+        >
+          Thinking… searching memory &amp; web
+        </motion.span>
+      </div>
+
+      {/* Subtle shimmering thought lines */}
+      <div className="max-w-md space-y-2 pl-1">
+        <motion.div
+          animate={{ opacity: [0.22, 0.55, 0.22] }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+          className="h-2.5 w-4/5 rounded-full bg-current/20"
+        />
+        <motion.div
+          animate={{ opacity: [0.16, 0.45, 0.16] }}
+          transition={{ duration: 1.4, repeat: Infinity, delay: 0.25, ease: "easeInOut" }}
+          className="h-2.5 w-3/5 rounded-full bg-current/15"
+        />
+      </div>
+    </div>
+  </motion.div>
+);
 
 function loadUserList(key: string): string[] {
   try {
@@ -285,6 +393,20 @@ const Chat = () => {
 
   const storageScope = user?.id || "guest";
 
+  const [isDark, setIsDark] = useState(() =>
+    document.documentElement.classList.contains("dark")
+  );
+  useEffect(() => {
+    const obs = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => obs.disconnect();
+  }, []);
+
   const [userPrefs, setUserPrefs] = useState<Partial<HivePrefs>>(() =>
     readStoredPrefs(storageScope)
   );
@@ -310,10 +432,14 @@ const Chat = () => {
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Voice Dictation (Mic inside message bar)
+  // Voice Dictation (Mic chime + 30s silence auto-cutoff)
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const speechPrefixRef = useRef("");
+  const latestTextRef = useRef("");
+  const silenceTimerRef = useRef<number | null>(null);
+  const lastSpeechAtRef = useRef<number>(0);
+  const shouldKeepListeningRef = useRef(false);
 
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
@@ -344,7 +470,7 @@ const Chat = () => {
 
   const planLabel = isAdmin ? "Pro plan" : "Free plan";
 
-  // Sync per-user preferences live (sidebar color, dictation language, break reminders)
+  // Sync per-user preferences live (sidebar color, chat sand color, voice, break reminders)
   useEffect(() => {
     setUserPrefs(readStoredPrefs(storageScope));
   }, [storageScope]);
@@ -385,9 +511,43 @@ const Chat = () => {
     userPrefs.quietEnd,
   ]);
 
-  // Cleanup microphone recognition on unmount
+  const clearSilenceTimer = () => {
+    if (silenceTimerRef.current !== null) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  };
+
+  const stopVoiceInput = (reason?: "silence" | "manual") => {
+    shouldKeepListeningRef.current = false;
+    clearSilenceTimer();
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    setListening(false);
+    if (reason) playMicChime("off");
+    if (reason === "silence") {
+      toast("Mic turned off automatically after 30 seconds of silence.");
+    }
+  };
+
+  const resetSilenceTimer = () => {
+    lastSpeechAtRef.current = Date.now();
+    clearSilenceTimer();
+    silenceTimerRef.current = window.setTimeout(() => {
+      if (shouldKeepListeningRef.current) {
+        stopVoiceInput("silence");
+      }
+    }, SILENCE_CUTOFF_MS);
+  };
+
+  // Cleanup microphone recognition & silence timer on unmount
   useEffect(() => {
     return () => {
+      shouldKeepListeningRef.current = false;
+      clearSilenceTimer();
       try {
         recognitionRef.current?.stop();
       } catch {
@@ -440,9 +600,21 @@ const Chat = () => {
     if (metaPalette || metaMode) {
       applyUserTheme(metaPalette || "default", metaMode || "light", true);
     }
-    if (typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color) {
-      setUserPrefs((prev) => ({ ...prev, sidebarBgColor: meta.sidebar_bg_color as string }));
-    }
+    setUserPrefs((prev) => ({
+      ...prev,
+      sidebarBgColor:
+        typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color
+          ? (meta.sidebar_bg_color as string)
+          : prev.sidebarBgColor,
+      chatBgColor:
+        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
+          ? (meta.chat_bg_color as string)
+          : prev.chatBgColor,
+      chatBgCustomSet:
+        typeof meta.chat_bg_color === "string" && meta.chat_bg_color
+          ? true
+          : prev.chatBgCustomSet,
+    }));
     if (typeof meta.language_code === "string") {
       const found = resolveLanguage(meta.language_code);
       if (found && found.code !== activeLanguage.code) {
@@ -488,12 +660,7 @@ const Chat = () => {
 
   const toggleVoiceInput = () => {
     if (listening) {
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // ignore
-      }
-      setListening(false);
+      stopVoiceInput("manual");
       return;
     }
 
@@ -511,36 +678,70 @@ const Chat = () => {
       recognition.lang = toSpeechLocale(userPrefs.dictationLanguage, activeLanguage.code);
 
       speechPrefixRef.current = message.trim() ? `${message.trim()} ` : "";
+      latestTextRef.current = message;
+      shouldKeepListeningRef.current = true;
 
       recognition.onstart = () => {
         setListening(true);
-        toast("Listening… speak your question");
+        resetSilenceTimer();
+      };
+
+      recognition.onspeechstart = () => {
+        resetSilenceTimer();
       };
 
       recognition.onresult = (event: any) => {
+        resetSilenceTimer();
         let transcript = "";
         for (let i = 0; i < event.results.length; i += 1) {
           transcript += event.results[i][0].transcript;
         }
-        setMessage(`${speechPrefixRef.current}${transcript.trim()}`);
+        const combined = `${speechPrefixRef.current}${transcript.trim()}`;
+        latestTextRef.current = combined;
+        setMessage(combined);
       };
 
       recognition.onerror = (event: any) => {
+        if (event.error === "no-speech") {
+          // Allow our 30-second silence timer to decide when to cut off
+          return;
+        }
+        shouldKeepListeningRef.current = false;
+        clearSilenceTimer();
         setListening(false);
         if (event.error === "not-allowed") {
           toast.error("Microphone permission denied. Allow mic access in your browser.");
-        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+        } else if (event.error !== "aborted") {
           toast.error(`Voice input error: ${event.error}`);
         }
       };
 
       recognition.onend = () => {
+        // If browser ended early during a short pause (<30s silence), resume seamlessly
+        const elapsedSilence = Date.now() - lastSpeechAtRef.current;
+        if (shouldKeepListeningRef.current && elapsedSilence < SILENCE_CUTOFF_MS - 300) {
+          speechPrefixRef.current = latestTextRef.current.trim()
+            ? `${latestTextRef.current.trim()} `
+            : "";
+          try {
+            recognition.start();
+            return;
+          } catch {
+            // fall through to clean stop
+          }
+        }
+        shouldKeepListeningRef.current = false;
+        clearSilenceTimer();
         setListening(false);
       };
 
       recognitionRef.current = recognition;
+      playMicChime("on");
       recognition.start();
+      toast("Listening… (auto-stops after 30s of silence)");
     } catch {
+      shouldKeepListeningRef.current = false;
+      clearSilenceTimer();
       setListening(false);
       toast.error("Could not start microphone listening.");
     }
@@ -670,12 +871,7 @@ const Chat = () => {
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (listening) {
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // ignore
-      }
-      setListening(false);
+      stopVoiceInput("manual");
     }
     const trimmed = message.trim();
     if (!trimmed || isReplying) return;
@@ -728,15 +924,25 @@ const Chat = () => {
   const swarmAccent = "hsl(var(--accent))";
   const swarmAccentFg = "hsl(var(--accent-foreground))";
 
-  // Default sidebar honeycomb color is Gunmetal (#343A40), customizable per user in Settings → Appearance
+  // Default sidebar honeycomb color: Gunmetal (#343A40), customizable per user
   const sidebarHexGridBg = userPrefs.sidebarBgColor || DEFAULT_SIDEBAR_BG;
+
+  // Default chat background: Givry (#f8e5ce) warm sand in Light mode (or any user-chosen color in Light/Dark!)
+  const resolvedChatBg =
+    userPrefs.chatBgCustomSet && userPrefs.chatBgColor
+      ? userPrefs.chatBgColor
+      : isDark
+        ? undefined
+        : userPrefs.chatBgColor || DEFAULT_CHAT_BG;
+
+  const chatBgDark = resolvedChatBg ? isHexColorDark(resolvedChatBg) : isDark;
 
   const composerBox = (
     <motion.form
       layout
       transition={{ type: "spring", stiffness: 260, damping: 28 }}
       onSubmit={send}
-      className="relative w-full rounded-2xl border border-hive-tan bg-card p-4 text-left shadow-sm transition-shadow focus-within:shadow-md"
+      className="relative w-full rounded-2xl border border-hive-tan bg-card p-4 text-left text-card-foreground shadow-sm transition-shadow focus-within:shadow-md"
     >
       <FestivalInputAccent festival={activeFestival} />
       <FestivalSideFriend festival={activeFestival} />
@@ -935,17 +1141,17 @@ const Chat = () => {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Voice Input Mic Button */}
+          {/* Voice Input Mic Button — turns Charcoal (#2B2D30) with White mic icon on hover */}
           <button
             type="button"
             onClick={toggleVoiceInput}
             aria-label={listening ? "Stop voice input" : "Speak a question"}
             title={listening ? "Stop listening" : "Speak to ask Hive"}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               listening
-                ? "animate-pulse border-destructive bg-destructive/15 text-destructive"
-                : "border-border bg-background/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                ? "animate-pulse border-destructive bg-destructive/15 text-destructive hover:border-[#2B2D30] hover:bg-[#2B2D30] hover:text-white"
+                : "border-border bg-background/60 text-muted-foreground hover:border-[#2B2D30] hover:bg-[#2B2D30] hover:text-white"
             )}
           >
             {listening ? <MicOff size={17} /> : <Mic size={17} />}
@@ -959,7 +1165,16 @@ const Chat = () => {
             className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground transition-all hover:bg-hive-amber focus-visible:outline-none disabled:opacity-50"
           >
             {isReplying ? (
-              <Loader2 size={17} className="animate-spin" />
+              <span className="flex items-center gap-0.5">
+                {[0, 1, 2].map((i) => (
+                  <motion.span
+                    key={i}
+                    animate={{ scale: [0.6, 1.2, 0.6], opacity: [0.4, 1, 0.4] }}
+                    transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
+                    className="h-1.5 w-1.5 rounded-full bg-current"
+                  />
+                ))}
+              </span>
             ) : (
               <ArrowUp size={18} />
             )}
@@ -1009,7 +1224,7 @@ const Chat = () => {
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background (Default: Gunmetal #343A40, customizable per user) */}
+        {/* Full-Size Hexagonal Grid Background (Default: Gunmetal #343A40) */}
         <div
           style={{ backgroundColor: sidebarHexGridBg }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
@@ -1361,8 +1576,17 @@ const Chat = () => {
         </div>
       </aside>
 
+      {/* Main Chat Canvas — Warm Sand (#f8e5ce Givry) default, customizable in Settings → Appearance */}
       <main
         id="main-content"
+        style={
+          resolvedChatBg
+            ? {
+                backgroundColor: resolvedChatBg,
+                color: chatBgDark ? "#F8E5CE" : "#1A141A",
+              }
+            : undefined
+        }
         className="relative flex min-w-0 flex-1 flex-col bg-background text-foreground transition-colors duration-300"
       >
         {/* Original Palette Yellow Top Header */}
@@ -1410,7 +1634,7 @@ const Chat = () => {
           </div>
         </header>
 
-        {/* Seasonal Corner Art, Sparkles & Particles (decorations only) */}
+        {/* Seasonal Corner Art, Sparkles & Particles */}
         {!searching && !onProjects && <FestivalBackdrop festival={activeFestival} />}
 
         {searching ? (
@@ -1423,7 +1647,7 @@ const Chat = () => {
           >
             <div className="shrink-0 border-b border-border px-4 py-4 md:px-6">
               <div className="mx-auto flex w-full max-w-[760px] items-center gap-3">
-                <label className="flex flex-1 items-center gap-3 rounded-full border border-hive-tan bg-card px-4 py-2.5 shadow-sm transition-shadow focus-within:shadow-md">
+                <label className="flex flex-1 items-center gap-3 rounded-full border border-hive-tan bg-card px-4 py-2.5 text-card-foreground shadow-sm transition-shadow focus-within:shadow-md">
                   <Search size={18} className="shrink-0 text-muted-foreground" />
                   <input
                     type="search"
@@ -1448,7 +1672,7 @@ const Chat = () => {
                 <button
                   type="button"
                   onClick={() => setView(null)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary"
+                  className="rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-black/10"
                 >
                   Close
                 </button>
@@ -1458,7 +1682,7 @@ const Chat = () => {
             <div className="flex-1 overflow-y-auto px-4 py-6 md:px-6">
               <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
                 {foundProjects.length + foundChats.length === 0 ? (
-                  <p role="status" className="py-16 text-center text-muted-foreground">
+                  <p role="status" className="py-16 text-center opacity-75">
                     {query.trim()
                       ? `Nothing matches “${query.trim()}”.`
                       : "No chats or projects yet."}
@@ -1471,10 +1695,10 @@ const Chat = () => {
                     .filter((group) => group.items.length > 0)
                     .map(({ title, items, icon: Icon, open }) => (
                       <div key={title}>
-                        <h2 className="mb-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                        <h2 className="mb-2 font-mono text-[11px] uppercase tracking-widest opacity-70">
                           {title}
                         </h2>
-                        <ul className="overflow-hidden rounded-2xl border border-hive-tan bg-card">
+                        <ul className="overflow-hidden rounded-2xl border border-hive-tan bg-card text-card-foreground">
                           {items.map((name) => (
                             <li key={name} className="border-b border-border last:border-b-0">
                               <button
@@ -1503,13 +1727,13 @@ const Chat = () => {
             className="min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-6"
           >
             <div className="mx-auto flex w-full max-w-[780px] flex-col gap-6 pb-10">
-              <div className="flex items-center justify-between border-b border-border pb-4">
+              <div className="flex items-center justify-between border-b border-border/70 pb-4">
                 <div>
-                  <h1 className="flex items-center gap-2 text-2xl font-semibold text-foreground">
+                  <h1 className="flex items-center gap-2 text-2xl font-semibold">
                     <Folder size={22} className="text-accent-strong" />
                     Projects
                   </h1>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm opacity-75">
                     Organize your topics, research, and work into dedicated Hive projects.
                   </p>
                 </div>
@@ -1520,7 +1744,7 @@ const Chat = () => {
 
               <form
                 onSubmit={handleCreateProject}
-                className="flex flex-col gap-3 rounded-2xl border border-hive-tan bg-card p-5 shadow-sm"
+                className="flex flex-col gap-3 rounded-2xl border border-hive-tan bg-card p-5 text-card-foreground shadow-sm"
               >
                 <p className="text-sm font-medium text-foreground">Create a new project</p>
                 <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -1548,7 +1772,7 @@ const Chat = () => {
               </form>
 
               {projects.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hive-tan bg-card/50 px-6 py-16 text-center">
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hive-tan bg-card/70 px-6 py-16 text-center text-card-foreground">
                   <Folder size={34} className="mb-3 text-muted-foreground/70" />
                   <p className="text-base font-medium text-foreground">No projects yet</p>
                   <p className="mt-1 max-w-sm text-sm text-muted-foreground">
@@ -1562,7 +1786,7 @@ const Chat = () => {
                     return (
                       <div
                         key={proj.id}
-                        className="flex flex-col justify-between gap-4 rounded-2xl border border-hive-tan bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-hive-tan bg-card p-5 text-card-foreground shadow-sm transition-shadow hover:shadow-md"
                       >
                         <div className="space-y-1">
                           <div className="flex items-start justify-between gap-2">
@@ -1634,7 +1858,7 @@ const Chat = () => {
                 initial={{ scale: 0.6, rotate: -12 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.6, ease: "backOut" }}
-                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-foreground shadow-sm"
+                className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-hive-pale text-hive-brown shadow-sm"
               >
                 <BeeMark className="h-12 w-12" />
               </motion.span>
@@ -1657,7 +1881,7 @@ const Chat = () => {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: 0.3 + i * 0.1 }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-secondary"
+                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-card-foreground shadow-sm transition-colors hover:bg-secondary"
                   >
                     <Icon size={15} />
                     {label}
@@ -1683,23 +1907,34 @@ const Chat = () => {
                     }
                   />
                 ))}
-                {isReplying && (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Loader2 size={14} className="animate-spin text-accent-strong" />
-                    Hive is searching learned memory &amp; the live web…
-                  </div>
-                )}
+
+                {/* Antigravity-style loading animation before answer arrives */}
+                <AnimatePresence>{isReplying && <HiveThinkingLoader />}</AnimatePresence>
+
                 <div ref={bottomRef} />
               </div>
             </div>
 
-            <div className="shrink-0 bg-gradient-to-t from-background via-background to-transparent px-4 pb-2 pt-4">
+            <div
+              style={
+                resolvedChatBg
+                  ? {
+                      background: `linear-gradient(to top, ${resolvedChatBg} 75%, transparent)`,
+                    }
+                  : undefined
+              }
+              className={cn(
+                "shrink-0 px-4 pb-2 pt-4",
+                !resolvedChatBg &&
+                  "bg-gradient-to-t from-background via-background to-transparent"
+              )}
+            >
               <div className="mx-auto w-full max-w-[760px]">{composerBox}</div>
             </div>
           </div>
         )}
 
-        <p className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs text-muted-foreground">
+        <p className="relative z-10 shrink-0 px-4 pb-3 pt-1 text-center text-xs opacity-70">
           Hive can make mistakes. Double-check important information.
         </p>
       </main>
