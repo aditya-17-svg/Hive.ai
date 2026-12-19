@@ -21,6 +21,8 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  Mic,
+  MicOff,
   MonitorSmartphone,
   Palette,
   PanelLeft,
@@ -63,7 +65,11 @@ import { BeeMark } from "@/components/hive/HiveLogo";
 import HexCell from "@/components/hive/HexCell";
 import HexSwarmPanel, { ExpandedHexMode } from "@/components/hive/HexSwarmPanel";
 import { HEX_CLIP_POINTY } from "@/components/hive/hexagon";
-import AccountSettingsView, { SettingsTabId } from "@/components/hive/AccountSettingsView";
+import AccountSettingsView, {
+  DEFAULT_SIDEBAR_BG,
+  HivePrefs,
+  SettingsTabId,
+} from "@/components/hive/AccountSettingsView";
 import ChatMessageCard from "@/components/hive/ChatMessageCard";
 import {
   FestivalBackdrop,
@@ -96,6 +102,34 @@ const MODELS = [
   { name: "Hive Bolt", note: "Fastest answers", proOnly: false },
   { name: "Hive Everest", note: "Careful thinking for hard problems", proOnly: true },
 ];
+
+const SPEECH_LOCALE_MAP: Record<string, string> = {
+  en: "en-US",
+  hi: "hi-IN",
+  es: "es-ES",
+  fr: "fr-FR",
+  de: "de-DE",
+  it: "it-IT",
+  pt: "pt-BR",
+  ru: "ru-RU",
+  ja: "ja-JP",
+  ko: "ko-KR",
+  zh: "zh-CN",
+  ar: "ar-SA",
+  bn: "bn-IN",
+  ta: "ta-IN",
+  te: "te-IN",
+  mr: "mr-IN",
+  gu: "gu-IN",
+  pa: "pa-IN",
+  ur: "ur-PK",
+  tr: "tr-TR",
+  nl: "nl-NL",
+  pl: "pl-PL",
+  vi: "vi-VN",
+  th: "th-TH",
+  id: "id-ID",
+};
 
 const menuBox = "rounded-2xl border-hive-tan p-1.5";
 const menuItem =
@@ -158,6 +192,40 @@ function saveUserProjects(key: string, projects: ProjectItem[]) {
   }
 }
 
+function readStoredPrefs(scope: string): Partial<HivePrefs> {
+  try {
+    const raw = localStorage.getItem(`hive_prefs_${scope}`);
+    return raw ? (JSON.parse(raw) as Partial<HivePrefs>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function toSpeechLocale(langNameOrCode: string | undefined, fallbackCode: string): string {
+  if (!langNameOrCode || langNameOrCode.toLowerCase() === "auto") {
+    return SPEECH_LOCALE_MAP[fallbackCode] || navigator.language || "en-US";
+  }
+  const resolved = resolveLanguage(langNameOrCode);
+  const code = resolved?.code || fallbackCode;
+  return SPEECH_LOCALE_MAP[code] || code || "en-US";
+}
+
+function isWithinQuietHours(prefs: Partial<HivePrefs>): boolean {
+  const days = prefs.quietDays ?? [];
+  if (days.length === 0) return false;
+  const now = new Date();
+  if (!days.includes(now.getDay())) return false;
+  const start = prefs.quietStart || "22:00";
+  const end = prefs.quietEnd || "07:00";
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const curMins = now.getHours() * 60 + now.getMinutes();
+  const startMins = sh * 60 + sm;
+  const endMins = eh * 60 + em;
+  if (startMins <= endMins) return curMins >= startMins && curMins <= endMins;
+  return curMins >= startMins || curMins <= endMins;
+}
+
 function pickGreeting(
   festival: FestivalInfo | null,
   exclude?: string,
@@ -215,20 +283,11 @@ const Chat = () => {
   const festivalOverride = params.get("festival");
   const activeFestival = detectActiveFestival(new Date(), festivalOverride);
 
-  const [isDark, setIsDark] = useState(() =>
-    document.documentElement.classList.contains("dark")
-  );
-  useEffect(() => {
-    const obs = new MutationObserver(() => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    });
-    obs.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => obs.disconnect();
-  }, []);
+  const storageScope = user?.id || "guest";
 
+  const [userPrefs, setUserPrefs] = useState<Partial<HivePrefs>>(() =>
+    readStoredPrefs(storageScope)
+  );
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1024);
   const [expandedHex, setExpandedHex] = useState<ExpandedHexMode>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>("account");
@@ -250,6 +309,11 @@ const Chat = () => {
   const [webSearch, setWebSearch] = useState(true);
   const [model, setModel] = useState(MODELS[0].name);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  // Voice Dictation (Mic inside message bar)
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  const speechPrefixRef = useRef("");
 
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
@@ -278,8 +342,59 @@ const Chat = () => {
   const onProjects = params.get("view") === "projects";
   const query = params.get("q") ?? "";
 
-  const storageScope = user?.id || "guest";
   const planLabel = isAdmin ? "Pro plan" : "Free plan";
+
+  // Sync per-user preferences live (sidebar color, dictation language, break reminders)
+  useEffect(() => {
+    setUserPrefs(readStoredPrefs(storageScope));
+  }, [storageScope]);
+
+  useEffect(() => {
+    const onPrefsChange = (e: Event) => {
+      const detail = (e as CustomEvent<HivePrefs>).detail;
+      if (detail) setUserPrefs(detail);
+      else setUserPrefs(readStoredPrefs(storageScope));
+    };
+    window.addEventListener("hive-prefs-change", onPrefsChange);
+    return () => window.removeEventListener("hive-prefs-change", onPrefsChange);
+  }, [storageScope]);
+
+  // Active Break Reminder timer (user-adjustable in Settings → Wellbeing)
+  useEffect(() => {
+    if (!userPrefs.breakReminderEnabled) return;
+    const rawNum = parseInt(userPrefs.breakInterval || "45", 10);
+    if (Number.isNaN(rawNum) || rawNum <= 0) return;
+    const ms =
+      userPrefs.breakUnit === "hours" ? rawNum * 60 * 60 * 1000 : rawNum * 60 * 1000;
+    const timer = window.setInterval(() => {
+      if (!isWithinQuietHours(userPrefs)) {
+        toast.info(
+          `Time for a quick break! You've been focusing with Hive for ${rawNum} ${
+            userPrefs.breakUnit || "min"
+          }.`
+        );
+      }
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [
+    userPrefs.breakReminderEnabled,
+    userPrefs.breakInterval,
+    userPrefs.breakUnit,
+    userPrefs.quietDays,
+    userPrefs.quietStart,
+    userPrefs.quietEnd,
+  ]);
+
+  // Cleanup microphone recognition on unmount
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
 
   const setView = (view: View) =>
     setParams((prev) => {
@@ -325,6 +440,9 @@ const Chat = () => {
     if (metaPalette || metaMode) {
       applyUserTheme(metaPalette || "default", metaMode || "light", true);
     }
+    if (typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color) {
+      setUserPrefs((prev) => ({ ...prev, sidebarBgColor: meta.sidebar_bg_color as string }));
+    }
     if (typeof meta.language_code === "string") {
       const found = resolveLanguage(meta.language_code);
       if (found && found.code !== activeLanguage.code) {
@@ -367,6 +485,66 @@ const Chat = () => {
   const avatarUrl = (meta.avatar_url as string) || "";
   const greetByName = meta.greet_by_name !== false;
   const initials = displayName.slice(0, 2).toUpperCase();
+
+  const toggleVoiceInput = () => {
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setListening(false);
+      return;
+    }
+
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      toast.error("Voice input is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRec();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = toSpeechLocale(userPrefs.dictationLanguage, activeLanguage.code);
+
+      speechPrefixRef.current = message.trim() ? `${message.trim()} ` : "";
+
+      recognition.onstart = () => {
+        setListening(true);
+        toast("Listening… speak your question");
+      };
+
+      recognition.onresult = (event: any) => {
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i += 1) {
+          transcript += event.results[i][0].transcript;
+        }
+        setMessage(`${speechPrefixRef.current}${transcript.trim()}`);
+      };
+
+      recognition.onerror = (event: any) => {
+        setListening(false);
+        if (event.error === "not-allowed") {
+          toast.error("Microphone permission denied. Allow mic access in your browser.");
+        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+          toast.error(`Voice input error: ${event.error}`);
+        }
+      };
+
+      recognition.onend = () => {
+        setListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setListening(false);
+      toast.error("Could not start microphone listening.");
+    }
+  };
 
   const togglePin = (item: string) => {
     setPinned((prev) => {
@@ -491,6 +669,14 @@ const Chat = () => {
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setListening(false);
+    }
     const trimmed = message.trim();
     if (!trimmed || isReplying) return;
 
@@ -542,10 +728,8 @@ const Chat = () => {
   const swarmAccent = "hsl(var(--accent))";
   const swarmAccentFg = "hsl(var(--accent-foreground))";
 
-  // Dark mode uses Photo 1's #2D2B55 twilight indigo; Light mode uses faded honey yellow
-  const sidebarHexGridBg = isDark
-    ? "#2D2B55"
-    : "color-mix(in srgb, hsl(var(--hive-honey)) 52%, hsl(var(--hive-pale)))";
+  // Default sidebar honeycomb color is Gunmetal (#343A40), customizable per user in Settings → Appearance
+  const sidebarHexGridBg = userPrefs.sidebarBgColor || DEFAULT_SIDEBAR_BG;
 
   const composerBox = (
     <motion.form
@@ -566,7 +750,7 @@ const Chat = () => {
         }}
         rows={turns.length === 0 ? 2 : 1}
         aria-label="Message"
-        placeholder="Ask Hive anything…"
+        placeholder={listening ? "Listening… speak now" : "Ask Hive anything…"}
         className="w-full resize-none bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
       />
       <input
@@ -696,7 +880,7 @@ const Chat = () => {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -750,6 +934,23 @@ const Chat = () => {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {/* Voice Input Mic Button */}
+          <button
+            type="button"
+            onClick={toggleVoiceInput}
+            aria-label={listening ? "Stop voice input" : "Speak a question"}
+            title={listening ? "Stop listening" : "Speak to ask Hive"}
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              listening
+                ? "animate-pulse border-destructive bg-destructive/15 text-destructive"
+                : "border-border bg-background/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
+            )}
+          >
+            {listening ? <MicOff size={17} /> : <Mic size={17} />}
+          </button>
+
           <button
             type="submit"
             aria-label="Send"
@@ -808,7 +1009,7 @@ const Chat = () => {
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background + 0px-aligned 4 Hexagons + Swarm Expansion */}
+        {/* Full-Size Hexagonal Grid Background (Default: Gunmetal #343A40, customizable per user) */}
         <div
           style={{ backgroundColor: sidebarHexGridBg }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
@@ -1503,7 +1704,7 @@ const Chat = () => {
         </p>
       </main>
 
-      {/* Floating Island Settings Modal (overlays active chat instead of filling the page!) */}
+      {/* Floating Island Settings Modal */}
       <AnimatePresence>
         {onAccount && (
           <AccountSettingsView
