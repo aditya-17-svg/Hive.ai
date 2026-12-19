@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Brain, Download, Server, Trash2 } from "lucide-react";
+import { ArrowLeft, Brain, Download, MessageSquare, Server, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/hiveEngine";
 
 const AdminTraining = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [serverUrl, setServerUrl] = useState(() => getLocalServerUrl());
 
@@ -102,6 +104,26 @@ const AdminTraining = () => {
       description="Export user feedback & corrections into LoRA/QLoRA & DPO training datasets."
     >
       <div className="space-y-6 max-w-5xl">
+        {/* Back Navigation Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/chat"))}
+            className="gap-1.5"
+          >
+            <ArrowLeft size={15} />
+            Back
+          </Button>
+          <Button asChild variant="ghost" size="sm" className="gap-1.5">
+            <Link to="/chat">
+              <MessageSquare size={15} />
+              Back to Hive Chat
+            </Link>
+          </Button>
+        </div>
+
         {/* Metrics */}
         <div className="grid gap-4 sm:grid-cols-4">
           {[
@@ -124,7 +146,7 @@ const AdminTraining = () => {
           </h2>
           <p className="text-xs text-muted-foreground">
             Point this browser to your local Python <code>hive-ai</code> server (e.g.{" "}
-            <code>http://localhost:8000</code> or a tunnel URL) to run Ollama / HuggingFace +
+            <code>http://127.0.0.1:8000</code> or a tunnel URL) to run Ollama / HuggingFace +
             YouTube/Wikipedia/Web scanning directly. Leave blank to use Vercel Live Search + Learned
             Memory.
           </p>
@@ -132,7 +154,7 @@ const AdminTraining = () => {
             <Input
               value={serverUrl}
               onChange={(e) => setServerUrl(e.target.value)}
-              placeholder="http://localhost:8000"
+              placeholder="http://127.0.0.1:8000"
               className="bg-background"
             />
             <Button
