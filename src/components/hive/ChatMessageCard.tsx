@@ -1,8 +1,10 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   Check,
   Copy,
   GraduationCap,
+  Mic,
+  Square,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -16,12 +18,62 @@ import {
   getSourceChipLabel,
   submitInteractionFeedback,
 } from "@/lib/hiveEngine";
+import { resolveLanguage } from "@/lib/i18n";
 
 interface ChatMessageCardProps {
   turn: ChatTurn;
   questionForTurn: string;
   userId?: string;
   onUpdated: (id: string, patch: Partial<ChatTurn>) => void;
+}
+
+const SPEECH_LOCALE_MAP: Record<string, string> = {
+  en: "en-US",
+  hi: "hi-IN",
+  es: "es-ES",
+  fr: "fr-FR",
+  de: "de-DE",
+  it: "it-IT",
+  pt: "pt-BR",
+  ru: "ru-RU",
+  ja: "ja-JP",
+  ko: "ko-KR",
+  zh: "zh-CN",
+  ar: "ar-SA",
+  bn: "bn-IN",
+  ta: "ta-IN",
+  te: "te-IN",
+  mr: "mr-IN",
+  gu: "gu-IN",
+  pa: "pa-IN",
+  ur: "ur-PK",
+  tr: "tr-TR",
+  nl: "nl-NL",
+  pl: "pl-PL",
+  vi: "vi-VN",
+  th: "th-TH",
+  id: "id-ID",
+};
+
+const VOICE_STYLE_TUNING: Record<string, { pitch: number; rateMul: number }> = {
+  Buttery: { pitch: 0.96, rateMul: 0.96 },
+  Airy: { pitch: 1.12, rateMul: 1.02 },
+  Mellow: { pitch: 0.88, rateMul: 0.92 },
+  Glassy: { pitch: 1.18, rateMul: 1.04 },
+  Rounded: { pitch: 1.0, rateMul: 0.98 },
+};
+
+function stripMarkdownForSpeech(text: string): string {
+  return text
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s*\[\d+\]/g, "")
+    .replace(/^[-•*]\s+/gm, "")
+    .replace(/\n{2,}/g, ". ")
+    .replace(/\n/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Render inline **bold**, `code`, and Gemini-style clickable [1] source pills. */
@@ -98,7 +150,6 @@ function renderStructuredAnswer(content: string, sources: CitedSource[]): ReactN
       {blocks.map((block, bIdx) => {
         const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
 
-        // Section heading + optional list underneath
         if (lines[0].startsWith("### ")) {
           const heading = lines[0].slice(4).trim();
           const rest = lines.slice(1);
@@ -169,8 +220,18 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
   const [correction, setCorrection] = useState(turn.correctedAnswer || "");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
-  // User prompt bubble (right-aligned pill, matching Gemini)
+  // Stop speech if card unmounts
+  useEffect(() => {
+    return () => {
+      if (speaking && typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [speaking]);
+
+  // User prompt bubble (right-aligned pill)
   if (turn.role === "user") {
     return (
       <div className="flex justify-end py-1">
@@ -189,6 +250,67 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
     setCopied(true);
     toast.success("Copied answer");
     setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleSpeakAloud = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      toast.error("Read aloud is not supported in this browser.");
+      return;
+    }
+
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    const cleanText = stripMarkdownForSpeech(turn.content);
+    if (!cleanText) return;
+
+    // Load user's Voice preferences (Spoken language, Style, Speed)
+    let spokenLanguage = "English";
+    let voiceStyle = "Airy";
+    let voiceSpeed = "Normal";
+    try {
+      const raw = localStorage.getItem(`hive_prefs_${userId || "guest"}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.spokenLanguage) spokenLanguage = parsed.spokenLanguage;
+        if (parsed.voiceStyle) voiceStyle = parsed.voiceStyle;
+        if (parsed.voiceSpeed) voiceSpeed = parsed.voiceSpeed;
+      }
+    } catch {
+      // ignore
+    }
+
+    const resolvedLang = resolveLanguage(spokenLanguage);
+    const bcp47 =
+      (resolvedLang && SPEECH_LOCALE_MAP[resolvedLang.code]) ||
+      resolvedLang?.code ||
+      "en-US";
+
+    const baseRate =
+      voiceSpeed === "Slow" ? 0.84 : voiceSpeed === "Fast" ? 1.24 : 1.0;
+    const styleTuning = VOICE_STYLE_TUNING[voiceStyle] || VOICE_STYLE_TUNING.Airy;
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = bcp47;
+    utterance.rate = Math.min(2, Math.max(0.5, baseRate * styleTuning.rateMul));
+    utterance.pitch = styleTuning.pitch;
+
+    const voices = window.speechSynthesis.getVoices();
+    const langPrefix = bcp47.split("-")[0].toLowerCase();
+    const matchingVoice =
+      voices.find((v) => v.lang.toLowerCase() === bcp47.toLowerCase()) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+    if (matchingVoice) utterance.voice = matchingVoice;
+
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
   };
 
   const handleRate = async (rating: 1 | -1) => {
@@ -247,7 +369,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
       </span>
 
       <div className="min-w-0 flex-1 space-y-3 text-left">
-        {/* Clean borderless Gemini-style structured answer */}
+        {/* Clean borderless structured answer */}
         {renderStructuredAnswer(turn.content, sources)}
 
         {turn.correctedAnswer && (
@@ -256,7 +378,7 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
           </p>
         )}
 
-        {/* Minimal Gemini-style action row */}
+        {/* Action row at the end of the answer (includes Mic / Speak Aloud button) */}
         <div className="flex flex-wrap items-center gap-1 pt-1 text-muted-foreground">
           <button
             type="button"
@@ -296,6 +418,21 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
             className="inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors hover:bg-secondary hover:text-foreground"
           >
             {copied ? <Check size={15} className="text-accent-strong" /> : <Copy size={15} />}
+          </button>
+
+          {/* Read Aloud / Speak Answer Mic Sign */}
+          <button
+            type="button"
+            onClick={handleSpeakAloud}
+            title={speaking ? "Stop speaking" : "Speak answer aloud"}
+            aria-label={speaking ? "Stop speaking" : "Speak answer aloud"}
+            className={`inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors ${
+              speaking
+                ? "animate-pulse bg-accent/25 text-accent-strong"
+                : "hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            {speaking ? <Square size={14} /> : <Mic size={15} />}
           </button>
 
           <button
