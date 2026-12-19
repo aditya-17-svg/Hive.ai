@@ -4,8 +4,7 @@
 
 @layer base {
   :root {
-    /* Default palette: charcoal and gold. The six named colours are exact;
-       cream, pale, sand and line are lighter tints of the biscuit. */
+    /* Default palette: charcoal and gold. */
     --hive-cream: 34 55% 95%;
     --hive-pale: 33 50% 88%;
     --hive-sand: 33 48% 82%;
@@ -37,7 +36,6 @@
 
     --accent: var(--hive-honey);
     --accent-foreground: var(--hive-brown);
-    /* Accent for text and small icons on light backgrounds (readable contrast) */
     --accent-strong: var(--hive-umber);
 
     --destructive: 0 72% 42%;
@@ -49,7 +47,6 @@
 
     --radius: 0.75rem;
 
-    /* Legacy names kept for existing classes */
     --lime: var(--hive-honey);
     --lime-light: var(--hive-pale);
     --lime-dark: var(--hive-amber);
@@ -74,64 +71,93 @@
     --sidebar-ring: var(--hive-amber);
   }
 
-  /* Harbor palette (MP072) — the /v2 copy of the site. Same token names, other values.
-     The six named colours are exact; pale, sand, line and amber are in-between shades. */
+  /* Harbor palette */
   :root.palette-harbor {
-    --hive-cream: 40 31% 90%;  /* #EEE9DF Palladian */
-    --hive-pale: 41 25% 85%;   /* #E2DCCF */
-    --hive-sand: 40 22% 81%;   /* #DAD3C5 */
-    --hive-line: 40 21% 78%;   /* #D3CBBB */
-    --hive-tan: 40 18% 74%;    /* #C9C1B1 Oatmeal */
-    --hive-honey: 30 100% 69%; /* #FFB162 Burning Flame */
-    --hive-amber: 23 59% 56%;  /* #D1814E */
-    --hive-umber: 14 48% 43%;  /* #A35139 Truffle Trouble */
-    --hive-cocoa: 213 27% 24%; /* #2C3B4D Blue Fantastic */
-    --hive-brown: 211 30% 15%; /* #1B2632 Abyssal Anchorfish Blue */
+    --hive-cream: 40 31% 90%;
+    --hive-pale: 41 25% 85%;
+    --hive-sand: 40 22% 81%;
+    --hive-line: 40 21% 78%;
+    --hive-tan: 40 18% 74%;
+    --hive-honey: 30 100% 69%;
+    --hive-amber: 23 59% 56%;
+    --hive-umber: 14 48% 43%;
+    --hive-cocoa: 213 27% 24%;
+    --hive-brown: 211 30% 15%;
   }
 
-  /* Honey palette — the first Hive colours, exact from the Hive design files; the /v1 copy of the site. */
+  /* Honey palette */
   :root.palette-honey {
-    --hive-cream: 43 100% 96%;   /* #FFF9EA */
-    --hive-pale: 46 87% 82%;     /* #F9E6A8 */
-    --hive-sand: 41 74% 82%;     /* #F3DDAE */
-    --hive-line: 41 56% 81%;     /* #EAD9B4 */
-    --hive-tan: 36 42% 63%;      /* #C9A97A */
-    --hive-honey: 42 100% 47.5%; /* #F2A900 */
-    --hive-amber: 33 100% 40%;   /* #CC6F00 */
-    --hive-umber: 35 100% 27%;   /* #895000 */
-    --hive-cocoa: 32 52% 31%;    /* #775126 */
-    --hive-brown: 33 100% 15%;   /* #4D2A00 */
+    --hive-cream: 43 100% 96%;
+    --hive-pale: 46 87% 82%;
+    --hive-sand: 41 74% 82%;
+    --hive-line: 41 56% 81%;
+    --hive-tan: 36 42% 63%;
+    --hive-honey: 42 100% 47.5%;
+    --hive-amber: 33 100% 40%;
+    --hive-umber: 35 100% 27%;
+    --hive-cocoa: 32 52% 31%;
+    --hive-brown: 33 100% 15%;
   }
 
-  .dark {
-    --background: var(--hive-brown);
-    --foreground: var(--hive-cream);
+  /* Midnight Indigo & Honey Gold Dark Theme (exact Photo 1 palette:
+     #1A1A1F, #2D2B55, #6A5ACD, #A678B9, #F0D9B5, #F4A62A) */
+  :root.dark,
+  :root.palette-harbor.dark,
+  :root.palette-honey.dark {
+    --hive-brown: 240 9% 11%;   /* #1A1A1F */
+    --hive-cocoa: 243 33% 25%;  /* #2D2B55 */
+    --hive-umber: 248 53% 58%;  /* #6A5ACD */
+    --hive-tan: 283 32% 60%;    /* #A678B9 */
+    --hive-sand: 37 66% 83%;    /* #F0D9B5 */
+    --hive-pale: 243 30% 20%;
+    --hive-line: 248 36% 36%;
+    --hive-cream: 37 66% 83%;   /* #F0D9B5 */
+    --hive-honey: 37 90% 56%;   /* #F4A62A */
+    --hive-amber: 35 88% 48%;
 
-    --card: var(--hive-cocoa);
-    --card-foreground: var(--hive-cream);
+    --background: 240 9% 11%;           /* #1A1A1F */
+    --foreground: 37 66% 83%;           /* #F0D9B5 */
 
-    --popover: var(--hive-cocoa);
-    --popover-foreground: var(--hive-cream);
+    --card: 243 32% 17%;                /* deep twilight indigo */
+    --card-foreground: 37 66% 83%;      /* #F0D9B5 */
 
-    --primary: var(--hive-honey);
-    --primary-foreground: var(--hive-brown);
+    --popover: 243 33% 15%;
+    --popover-foreground: 37 66% 83%;
 
-    --secondary: var(--hive-cocoa);
-    --secondary-foreground: var(--hive-cream);
+    --primary: 37 90% 56%;              /* #F4A62A */
+    --primary-foreground: 240 9% 11%;   /* #1A1A1F */
 
-    --muted: var(--hive-cocoa);
-    --muted-foreground: var(--hive-sand);
+    --secondary: 243 33% 25%;           /* #2D2B55 */
+    --secondary-foreground: 37 66% 83%; /* #F0D9B5 */
 
-    --accent: var(--hive-honey);
-    --accent-foreground: var(--hive-brown);
-    --accent-strong: var(--hive-honey);
+    --muted: 243 30% 21%;
+    --muted-foreground: 283 32% 72%;    /* readable lavender from #A678B9 */
 
-    --destructive: 0 72% 42%;
+    --accent: 37 90% 56%;               /* #F4A62A */
+    --accent-foreground: 240 9% 11%;    /* #1A1A1F */
+    --accent-strong: 37 90% 56%;        /* #F4A62A */
+
+    --destructive: 0 72% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: var(--hive-cocoa);
-    --input: var(--hive-cocoa);
-    --ring: var(--hive-honey);
+    --border: 248 42% 44%;              /* refined #6A5ACD border */
+    --input: 248 42% 44%;
+    --ring: 37 90% 56%;                 /* #F4A62A */
+
+    --sidebar-background: 240 9% 11%;
+    --sidebar-foreground: 37 66% 83%;
+    --sidebar-primary: 37 90% 56%;
+    --sidebar-primary-foreground: 240 9% 11%;
+    --sidebar-accent: 243 33% 25%;
+    --sidebar-accent-foreground: 37 66% 83%;
+    --sidebar-border: 248 42% 44%;
+    --sidebar-ring: 37 90% 56%;
+  }
+
+  /* Accessibility: Increased Contrast mode */
+  :root[data-contrast="increase"] {
+    --border: var(--foreground);
+    --muted-foreground: var(--foreground);
   }
 }
 
@@ -153,12 +179,10 @@
 }
 
 @layer utilities {
-  /* Shifts the original orange artwork and videos towards the Hive honey */
   .hive-tint {
     filter: hue-rotate(20deg) saturate(1.1);
   }
 
-  /* The original artwork is already close to the Harbor orange */
   .palette-harbor .hive-tint {
     filter: none;
   }
@@ -226,7 +250,6 @@
   }
 }
 
-/* Smooth scroll offset for fixed header */
 section[id] {
   scroll-margin-top: 80px;
 }
@@ -327,7 +350,6 @@ section[id] {
 }
 
 @layer components {
-  /* Width of one hexagon in the chat side menu; the menu is 1.75 hexagons wide. */
   .hex-menu {
     --hex: min(196px, calc((100vw - 30px) / 1.75));
   }
