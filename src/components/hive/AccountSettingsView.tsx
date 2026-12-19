@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ComponentType, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -31,6 +31,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { BeeMark } from "@/components/hive/HiveLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -49,6 +50,7 @@ import {
   applyUserTheme,
   getSavedUserTheme,
 } from "@/lib/palette";
+import { SUPPORTED_LANGUAGES, resolveLanguage } from "@/lib/i18n";
 import { getLocalServerUrl } from "@/lib/hiveEngine";
 import { cn } from "@/lib/utils";
 
@@ -70,8 +72,21 @@ export type SettingsTabId =
   | "code"
   | "desktop";
 
-interface HivePrefs {
+export const DEFAULT_SIDEBAR_BG = "#343A40";
+
+export const SIDEBAR_BG_PRESETS = [
+  { name: "Carbon Black", hex: "#212529" },
+  { name: "Gunmetal", hex: "#343A40" },
+  { name: "Iron Grey", hex: "#495057" },
+  { name: "Slate Grey", hex: "#6C757D" },
+  { name: "Pale Slate", hex: "#ADB5BD" },
+] as const;
+
+export const VOICE_STYLES = ["Buttery", "Airy", "Mellow", "Glassy", "Rounded"] as const;
+
+export interface HivePrefs {
   themeChoice: "system" | "light" | "dark";
+  sidebarBgColor: string;
   interfaceFont: string;
   responseFont: string;
   transcriptWidth: "narrow" | "standard" | "wide";
@@ -106,9 +121,12 @@ interface HivePrefs {
   emailArtifactShares: boolean;
   locationMetadata: boolean;
   helpImproveModels: boolean;
+  breakReminderEnabled: boolean;
   breakInterval: string;
-  breakUnit: string;
+  breakUnit: "min" | "hours";
   quietDays: number[];
+  quietStart: string;
+  quietEnd: string;
   releaseChannel: string;
   runOnStartup: boolean;
   quickEntryShortcut: string;
@@ -123,6 +141,7 @@ interface HivePrefs {
 
 const DEFAULT_PREFS: HivePrefs = {
   themeChoice: "system",
+  sidebarBgColor: DEFAULT_SIDEBAR_BG,
   interfaceFont: "Default · System",
   responseFont: "Match interface",
   transcriptWidth: "narrow",
@@ -144,7 +163,7 @@ const DEFAULT_PREFS: HivePrefs = {
   spokenLanguage: "English",
   dictationLanguage: "Auto",
   holdToRecord: true,
-  voiceStyle: "Buttery",
+  voiceStyle: "Airy",
   voiceSpeed: "Normal",
   computerUse: false,
   connectorsInNewChats: "Only when a chat needs them",
@@ -157,9 +176,12 @@ const DEFAULT_PREFS: HivePrefs = {
   emailArtifactShares: true,
   locationMetadata: true,
   helpImproveModels: true,
-  breakInterval: "none",
-  breakUnit: "none",
+  breakReminderEnabled: false,
+  breakInterval: "45",
+  breakUnit: "min",
   quietDays: [],
+  quietStart: "22:00",
+  quietEnd: "07:00",
   releaseChannel: "Stable",
   runOnStartup: false,
   quickEntryShortcut: "Ctrl+Alt+Space",
@@ -197,8 +219,15 @@ const BILLING_FEATURES = [
   "Hive Design, Slides, and Docs",
 ];
 
+/** Main Hive AI logo adapted for Settings left navigation ("Your Hive") */
+const HiveBeeNavIcon = ({ className }: { size?: number; className?: string }) => (
+  <BeeMark className={cn("h-[17px] w-[17px] shrink-0", className)} />
+);
+
+type NavIconComponent = ComponentType<{ size?: number; className?: string }>;
+
 const NAV_GROUPS: {
-  items: { id: SettingsTabId; label: string; icon: typeof User; keywords: string }[];
+  items: { id: SettingsTabId; label: string; icon: NavIconComponent; keywords: string }[];
 }[] = [
   {
     items: [
@@ -208,12 +237,12 @@ const NAV_GROUPS: {
   },
   {
     items: [
-      { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light font zoom width motion contrast popups accessibility" },
-      { id: "your-hive", label: "Your Hive", icon: Sparkles, keywords: "instructions memory custom prompt personal" },
-      { id: "capabilities", label: "Capabilities", icon: Briefcase, keywords: "charts files voice microphone speakers computer use connectors sandbox" },
+      { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light sidebar gunmetal grey color font zoom width motion contrast popups accessibility" },
+      { id: "your-hive", label: "Your Hive", icon: HiveBeeNavIcon, keywords: "instructions memory custom prompt personal" },
+      { id: "capabilities", label: "Capabilities", icon: Briefcase, keywords: "charts files voice language spoken dictation style buttery airy mellow glassy rounded microphone speakers computer use connectors sandbox" },
       { id: "notifications", label: "Notifications", icon: Bell, keywords: "push email alerts replies artifacts" },
       { id: "privacy", label: "Privacy", icon: ShieldCheck, keywords: "data export cookies location model training delete sessions" },
-      { id: "wellbeing", label: "Wellbeing", icon: Heart, keywords: "break reminders quiet hours focus reflect report" },
+      { id: "wellbeing", label: "Wellbeing", icon: Heart, keywords: "break reminders quiet hours all days focus reflect report" },
     ],
   },
   {
@@ -237,6 +266,7 @@ const ALLOWED_AVATAR_TYPES: Record<string, string> = {
 };
 
 const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 function detectDeviceLabel(): string {
   const ua = navigator.userAgent;
@@ -277,7 +307,15 @@ function loadPrefs(key: string): HivePrefs {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return DEFAULT_PREFS;
-    return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    const merged: HivePrefs = { ...DEFAULT_PREFS, ...parsed };
+    if (!merged.sidebarBgColor) merged.sidebarBgColor = DEFAULT_SIDEBAR_BG;
+    if (merged.breakInterval === "none" || !merged.breakInterval) merged.breakInterval = "45";
+    if ((merged.breakUnit as string) === "none" || !merged.breakUnit) merged.breakUnit = "min";
+    if (!VOICE_STYLES.includes(merged.voiceStyle as (typeof VOICE_STYLES)[number])) {
+      merged.voiceStyle = "Airy";
+    }
+    return merged;
   } catch {
     return DEFAULT_PREFS;
   }
@@ -327,6 +365,115 @@ const SettingRow = ({
     <div className="shrink-0">{children}</div>
   </div>
 );
+
+/** Free-type language fill box (no dropdown list) matching the Hexagon language picker */
+const LanguageFillBox = ({
+  value,
+  allowAuto = false,
+  placeholder = "ex- English",
+  onCommit,
+}: {
+  value: string;
+  allowAuto?: boolean;
+  placeholder?: string;
+  onCommit: (nextLang: string) => void;
+}) => {
+  const [text, setText] = useState(value);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    setText(value);
+  }, [value]);
+
+  const suggestions = useMemo(() => {
+    const q = text.trim().toLowerCase();
+    if (!q || q === value.toLowerCase()) return [];
+    return SUPPORTED_LANGUAGES.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        l.nativeName.toLowerCase().includes(q) ||
+        l.aliases?.some((a) => a.toLowerCase().includes(q))
+    ).slice(0, 5);
+  }, [text, value]);
+
+  const commit = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setText(value);
+      return;
+    }
+    if (allowAuto && trimmed.toLowerCase() === "auto") {
+      onCommit("Auto");
+      setText("Auto");
+      return;
+    }
+    const matched = resolveLanguage(trimmed);
+    if (matched) {
+      onCommit(matched.name);
+      setText(matched.name);
+      toast.success(`Language set to ${matched.name} (${matched.nativeName})`);
+    } else {
+      toast.error(`Couldn't recognize "${trimmed}". Try e.g. English, Hindi, Español, French.`);
+      setText(value);
+    }
+  };
+
+  return (
+    <div className="flex w-52 flex-col items-end gap-1.5 sm:w-64" data-no-translate="true">
+      <Input
+        value={text}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setTimeout(() => setFocused(false), 150);
+          if (text.trim().toLowerCase() !== value.toLowerCase()) {
+            commit(text);
+          }
+        }}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit(text);
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
+        placeholder={placeholder}
+        className="h-8 w-full bg-background/70 text-xs"
+      />
+      {focused && (suggestions.length > 0 || (allowAuto && text.trim() === "")) && (
+        <div className="flex flex-wrap justify-end gap-1">
+          {allowAuto && (
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                commit("Auto");
+                setFocused(false);
+              }}
+              className="rounded-full border border-border bg-secondary/70 px-2 py-0.5 text-[11px] text-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              Auto
+            </button>
+          )}
+          {suggestions.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                commit(lang.name);
+                setFocused(false);
+              }}
+              className="rounded-full border border-border bg-secondary/70 px-2 py-0.5 text-[11px] text-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              {lang.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const AccountSettingsView = ({
   onClose,
@@ -387,6 +534,10 @@ const AccountSettingsView = ({
 
     const saved = getSavedUserTheme();
     setPalette((meta.theme_palette as PaletteId) || saved.palette);
+
+    if (typeof meta.sidebar_bg_color === "string" && meta.sidebar_bg_color) {
+      setPrefs((prev) => ({ ...prev, sidebarBgColor: meta.sidebar_bg_color as string }));
+    }
   }, [user]);
 
   const setPref = <K extends keyof HivePrefs>(key: K, value: HivePrefs[K]) => {
@@ -430,6 +581,13 @@ const AccountSettingsView = ({
       await supabase.auth.updateUser({
         data: { theme_palette: nextPalette, theme_mode: resolvedMode },
       });
+    }
+  };
+
+  const handleSidebarBgChange = (hex: string) => {
+    setPref("sidebarBgColor", hex);
+    if (user) {
+      void supabase.auth.updateUser({ data: { sidebar_bg_color: hex } });
     }
   };
 
@@ -552,6 +710,7 @@ const AccountSettingsView = ({
 
   const initial = (nickname || fullName || user?.email || "A").charAt(0).toUpperCase();
   const localServerUrl = getLocalServerUrl();
+  const allDaysSelected = prefs.quietDays.length === 7;
 
   const lockedPlanNotice = () =>
     toast.info("Paid plans are currently locked for new accounts while Hive is in private rollout.");
@@ -850,7 +1009,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 2. BILLING (Photo 2 — Paid plan locked for all new users except owner/isAdmin) */}
+            {/* 2. BILLING (Paid plan locked for all new users except owner/isAdmin) */}
             {activeTab === "billing" && (
               <div className="space-y-6">
                 <div className="flex items-start justify-between gap-4 border-b border-border/50 pb-5">
@@ -918,7 +1077,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 3. APPEARANCE (Photos 3 & 4 — No seasonal theme button; Motion/Contrast/Popups exact options!) */}
+            {/* 3. APPEARANCE (Includes Photo 2 Gunmetal default + Sidebar Color Customization) */}
             {activeTab === "appearance" && (
               <div className="space-y-6">
                 <div>
@@ -978,6 +1137,63 @@ const AccountSettingsView = ({
                       ))}
                     </div>
                   </SettingRow>
+
+                  {/* Sidebar Honeycomb Background Color Customization (Default: Gunmetal #343A40) */}
+                  <div className="border-b border-border/50 py-3.5">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium text-foreground">Sidebar background</p>
+                        <p className="text-xs text-muted-foreground">
+                          Default is Gunmetal (#343A40). Customize your honeycomb sidebar color privately.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {SIDEBAR_BG_PRESETS.map((swatch) => {
+                          const active =
+                            prefs.sidebarBgColor.toLowerCase() === swatch.hex.toLowerCase();
+                          return (
+                            <button
+                              key={swatch.hex}
+                              type="button"
+                              title={`${swatch.name} (${swatch.hex})`}
+                              aria-label={`${swatch.name} (${swatch.hex})`}
+                              onClick={() => handleSidebarBgChange(swatch.hex)}
+                              style={{ backgroundColor: swatch.hex }}
+                              className={cn(
+                                "relative flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110",
+                                active
+                                  ? "border-accent ring-2 ring-accent/40"
+                                  : "border-black/40"
+                              )}
+                            >
+                              {active && (
+                                <Check
+                                  size={13}
+                                  className={
+                                    swatch.hex === "#ADB5BD" ? "text-black" : "text-white"
+                                  }
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+
+                        <label
+                          title="Pick any custom sidebar color"
+                          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                        >
+                          <input
+                            type="color"
+                            value={prefs.sidebarBgColor}
+                            onChange={(e) => handleSidebarBgChange(e.target.value)}
+                            aria-label="Custom sidebar color"
+                            className="h-4 w-4 cursor-pointer rounded-full border-0 bg-transparent p-0"
+                          />
+                          <span>Custom</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
 
                   <SettingRow title="Interface font">
                     <Select
@@ -1126,11 +1342,14 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 4. YOUR HIVE (Photo 5) */}
+            {/* 4. YOUR HIVE */}
             {activeTab === "your-hive" && (
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <h2 className="text-sm font-semibold text-foreground">Instructions</h2>
+                  <div className="flex items-center gap-2">
+                    <BeeMark className="h-5 w-5 text-foreground" />
+                    <h2 className="text-sm font-semibold text-foreground">Instructions</h2>
+                  </div>
                   <p className="text-xs text-muted-foreground">
                     Hive will keep these in mind across your chats and projects.
                   </p>
@@ -1180,7 +1399,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 5. CAPABILITIES (Photos 6 & 7) */}
+            {/* 5. CAPABILITIES (Free-type language fill boxes + Photo 1 exact 5 Voice Styles) */}
             {activeTab === "capabilities" && (
               <div className="space-y-6">
                 <div>
@@ -1248,58 +1467,58 @@ const AccountSettingsView = ({
                       </SelectContent>
                     </Select>
                   </SettingRow>
-                  <SettingRow title="Spoken language">
-                    <Select
+
+                  {/* Free-type Spoken Language Fill Box (all major world languages, no dropdown) */}
+                  <SettingRow
+                    title="Spoken language"
+                    description="Type any major world language for spoken answers"
+                  >
+                    <LanguageFillBox
                       value={prefs.spokenLanguage}
-                      onValueChange={(v) => setPref("spokenLanguage", v)}
-                    >
-                      <SelectTrigger className="h-8 w-36 border-transparent bg-transparent text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="English">English</SelectItem>
-                        <SelectItem value="Hindi">Hindi</SelectItem>
-                        <SelectItem value="Spanish">Spanish</SelectItem>
-                        <SelectItem value="French">French</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      placeholder="ex- English"
+                      onCommit={(lang) => setPref("spokenLanguage", lang)}
+                    />
                   </SettingRow>
-                  <SettingRow title="Dictation language">
-                    <Select
+
+                  {/* Free-type Dictation Language Fill Box (all major world languages + Auto, no dropdown) */}
+                  <SettingRow
+                    title="Dictation language"
+                    description="Type Auto or any world language for voice input"
+                  >
+                    <LanguageFillBox
                       value={prefs.dictationLanguage}
-                      onValueChange={(v) => setPref("dictationLanguage", v)}
-                    >
-                      <SelectTrigger className="h-8 w-32 border-transparent bg-transparent text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Auto">Auto</SelectItem>
-                        <SelectItem value="English">English</SelectItem>
-                        <SelectItem value="Hindi">Hindi</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      allowAuto
+                      placeholder="ex- English"
+                      onCommit={(lang) => setPref("dictationLanguage", lang)}
+                    />
                   </SettingRow>
+
                   <SettingRow title="Hold to record">
                     <Switch
                       checked={prefs.holdToRecord}
                       onCheckedChange={(v) => setPref("holdToRecord", v)}
                     />
                   </SettingRow>
+
+                  {/* Exact 5 Voice Styles from Photo 1: Buttery, Airy, Mellow, Glassy, Rounded */}
                   <SettingRow title="Style">
                     <Select value={prefs.voiceStyle} onValueChange={(v) => setPref("voiceStyle", v)}>
-                      <SelectTrigger className="h-8 w-32 border-transparent bg-transparent text-xs">
+                      <SelectTrigger className="h-8 w-32 border-transparent bg-transparent text-xs hover:bg-secondary/60">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Buttery">Buttery</SelectItem>
-                        <SelectItem value="Crisp">Crisp</SelectItem>
-                        <SelectItem value="Warm">Warm</SelectItem>
+                        {VOICE_STYLES.map((style) => (
+                          <SelectItem key={style} value={style}>
+                            {style}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </SettingRow>
+
                   <SettingRow title="Speed">
                     <Select value={prefs.voiceSpeed} onValueChange={(v) => setPref("voiceSpeed", v)}>
-                      <SelectTrigger className="h-8 w-32 border-transparent bg-transparent text-xs">
+                      <SelectTrigger className="h-8 w-32 border-transparent bg-transparent text-xs hover:bg-secondary/60">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1367,7 +1586,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 6. NOTIFICATIONS (Photo 8) */}
+            {/* 6. NOTIFICATIONS */}
             {activeTab === "notifications" && (
               <div className="space-y-6">
                 <div>
@@ -1413,7 +1632,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 7. PRIVACY (Photos 9 & 10) */}
+            {/* 7. PRIVACY */}
             {activeTab === "privacy" && (
               <div className="space-y-6">
                 <div className="space-y-2">
@@ -1515,52 +1734,77 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 8. WELLBEING (Photo 11) */}
+            {/* 8. WELLBEING (User-adjustable Break Reminders + "All" circle in Quiet Hours) */}
             {activeTab === "wellbeing" && (
               <div className="space-y-6">
                 <div>
                   <h2 className="mb-2 text-sm font-semibold text-foreground">Time and focus</h2>
-                  <SettingRow
-                    title="Break reminders"
-                    description="Get a nudge to take a break from Hive. You can snooze or adjust anytime."
-                  >
-                    <div className="flex items-center gap-2">
-                      <Select
+
+                  <div className="border-b border-border/50 py-3.5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium text-foreground">Break reminders</p>
+                        <p className="text-xs text-muted-foreground">
+                          {prefs.breakReminderEnabled
+                            ? `Active — Hive will remind you every ${prefs.breakInterval || "45"} ${prefs.breakUnit}.`
+                            : "Get a nudge to take a break from Hive. Set any custom interval below."}
+                        </p>
+                      </div>
+                      <Switch
+                        checked={prefs.breakReminderEnabled}
+                        onCheckedChange={(v) => {
+                          setPref("breakReminderEnabled", v);
+                          if (v) {
+                            toast.success(
+                              `Break reminders enabled (every ${prefs.breakInterval || "45"} ${prefs.breakUnit})`
+                            );
+                          }
+                        }}
+                      />
+                    </div>
+
+                    {/* User-adjustable custom interval + unit */}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Remind me every</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={480}
                         value={prefs.breakInterval}
-                        onValueChange={(v) => setPref("breakInterval", v)}
-                      >
-                        <SelectTrigger className="h-8 w-20 bg-background/70 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">—</SelectItem>
-                          <SelectItem value="30">30</SelectItem>
-                          <SelectItem value="45">45</SelectItem>
-                          <SelectItem value="60">60</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        onChange={(e) => {
+                          const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                          setPref("breakInterval", cleaned);
+                        }}
+                        onBlur={() => {
+                          const num = parseInt(prefs.breakInterval, 10);
+                          if (Number.isNaN(num) || num < 1) setPref("breakInterval", "30");
+                          else if (num > 480) setPref("breakInterval", "480");
+                        }}
+                        aria-label="Break reminder interval"
+                        className="h-8 w-20 bg-background/70 text-center text-xs"
+                      />
                       <Select
                         value={prefs.breakUnit}
-                        onValueChange={(v) => setPref("breakUnit", v)}
+                        onValueChange={(v) => setPref("breakUnit", v as "min" | "hours")}
                       >
                         <SelectTrigger className="h-8 w-24 bg-background/70 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">—</SelectItem>
                           <SelectItem value="min">min</SelectItem>
                           <SelectItem value="hours">hours</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                  </SettingRow>
+                  </div>
 
+                  {/* Quiet hours with S M T W T F S + All circle */}
                   <div className="border-b border-border/50 py-3.5">
                     <p className="text-sm font-medium text-foreground">Quiet hours</p>
                     <p className="mb-3 text-xs text-muted-foreground">
-                      Set time limits for Hive. You can dismiss or adjust anytime.
+                      Choose which days to pause nudges and set your quiet window.
                     </p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {DAY_LABELS.map((day, idx) => {
                         const active = prefs.quietDays.includes(idx);
                         return (
@@ -1570,7 +1814,7 @@ const AccountSettingsView = ({
                             onClick={() => {
                               const next = active
                                 ? prefs.quietDays.filter((d) => d !== idx)
-                                : [...prefs.quietDays, idx];
+                                : [...prefs.quietDays, idx].sort((a, b) => a - b);
                               setPref("quietDays", next);
                             }}
                             className={cn(
@@ -1584,7 +1828,41 @@ const AccountSettingsView = ({
                           </button>
                         );
                       })}
+
+                      {/* Extra "All" circle to select / deselect all 7 days */}
+                      <button
+                        type="button"
+                        onClick={() => setPref("quietDays", allDaysSelected ? [] : ALL_DAYS)}
+                        title={allDaysSelected ? "Clear all days" : "Select all days"}
+                        className={cn(
+                          "flex h-8 w-8 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors",
+                          allDaysSelected
+                            ? "border-accent bg-accent text-accent-foreground"
+                            : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        All
+                      </button>
                     </div>
+
+                    {prefs.quietDays.length > 0 && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span>From</span>
+                        <Input
+                          type="time"
+                          value={prefs.quietStart}
+                          onChange={(e) => setPref("quietStart", e.target.value)}
+                          className="h-8 w-28 bg-background/70 text-xs text-foreground"
+                        />
+                        <span>to</span>
+                        <Input
+                          type="time"
+                          value={prefs.quietEnd}
+                          onChange={(e) => setPref("quietEnd", e.target.value)}
+                          className="h-8 w-28 bg-background/70 text-xs text-foreground"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1642,7 +1920,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 10. CODE (Photo 12 — Paid plan locked for all new users except owner) */}
+            {/* 10. CODE (Paid plan locked for all new users except owner) */}
             {activeTab === "code" && (
               <div className="space-y-4">
                 <div className="flex flex-col justify-between gap-5 rounded-2xl border border-border/80 bg-background/70 p-5 sm:flex-row sm:items-center">
@@ -1681,7 +1959,6 @@ const AccountSettingsView = ({
                     )}
                   </div>
 
-                  {/* Mini Terminal Illustration matching Photo 12 */}
                   <div className="w-full max-w-[200px] shrink-0 rounded-xl border border-border/70 bg-[#1A1A1F] p-3 font-mono text-[10px] text-[#F0D9B5] shadow-inner">
                     <div className="mb-2 flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full bg-red-500/80" />
@@ -1700,7 +1977,7 @@ const AccountSettingsView = ({
               </div>
             )}
 
-            {/* 11. DESKTOP APP (Photos 13 & 14) */}
+            {/* 11. DESKTOP APP */}
             {activeTab === "desktop" && (
               <div className="space-y-6">
                 <div>
