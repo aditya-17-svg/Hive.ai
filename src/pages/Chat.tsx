@@ -1180,22 +1180,28 @@ const Chat = () => {
         />
       )}
 
-      <aside
+           <aside
         aria-label="Workspace"
         className={cn(
-          "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-black/80 bg-background transition-[margin,transform] duration-300",
+          "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-black/15 bg-background transition-[margin,transform] duration-300 dark:border-white/15",
           "fixed lg:static",
           menuOpen
             ? "translate-x-0 lg:ml-0"
             : "-translate-x-full lg:translate-x-0 lg:-ml-[calc(var(--hex)*1.75_+_30px)]"
         )}
       >
-        {/* Left Sidebar Yellow Hive Header */}
-        <div className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-hive-umber/30 bg-accent px-4 text-accent-foreground transition-colors duration-300">
+        {/* Left Sidebar Header — matches the active chat/sidebar background */}
+        <div
+          style={{
+            backgroundColor: activeBgColor,
+            color: activeBgDark ? "#F1F3F5" : "#1A141A",
+          }}
+          className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-current/10 px-4 transition-colors duration-300"
+        >
           <Link to="/" aria-label="Hive home" className="flex items-center gap-2.5">
             <span
               style={{ clipPath: HEX_CLIP_POINTY }}
-              className="flex h-11 w-[38px] items-center justify-center bg-hive-brown text-hive-cream"
+              className="flex h-11 w-[38px] items-center justify-center bg-accent text-accent-foreground shadow-sm"
             >
               <BeeMark className="h-7 w-7" />
             </span>
@@ -1204,13 +1210,13 @@ const Chat = () => {
           <button
             aria-label="Hide menu"
             onClick={() => setMenuOpen(false)}
-            className="rounded-lg p-2 text-accent-foreground transition-colors hover:bg-black/10"
+            className="rounded-lg p-2 text-current transition-colors hover:bg-black/10 dark:hover:bg-white/10"
           >
             <PanelLeft size={18} />
           </button>
         </div>
 
-        {/* Full-Size Hexagonal Grid Background — ALWAYS matches active Light or Dark theme background */}
+        {/* Full-Size Hexagonal Grid Background — matches active Light or Dark theme background */}
         <div
           style={{ backgroundColor: activeBgColor }}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden transition-colors duration-300"
@@ -1242,22 +1248,21 @@ const Chat = () => {
                     <polygon
                       points={`${hexPx * 0.25},0 ${hexPx * 0.75},0 ${hexPx},${hexH * 0.5} ${hexPx * 0.75},${hexH} ${hexPx * 0.25},${hexH} 0,${hexH * 0.5}`}
                       fill="none"
-                      stroke="#000000"
-                      strokeWidth="2"
+                      stroke={activeBgDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.22)"}
+                      strokeWidth="1.5"
                     />
                     <line
                       x1={hexPx}
                       y1={hexH * 0.5}
                       x2={hexTileW}
                       y2={hexH * 0.5}
-                      stroke="#000000"
-                      strokeWidth="2"
+                      stroke={activeBgDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.22)"}
+                      strokeWidth="1.5"
                     />
                   </pattern>
                 </defs>
                 <rect width="100%" height="100%" fill="url(#hive-sidebar-hex-grid)" />
               </svg>
-
               {/* Hex 1 — New chat / Search / Projects */}
               <HexCell
                 wrapperStyle={{ width: hexPx, height: hexH }}
