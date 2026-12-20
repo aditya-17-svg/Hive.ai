@@ -350,17 +350,11 @@ export const FestivalBackdrop = ({ festival }: { festival: FestivalInfo | null }
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      <div className="absolute right-0 top-0 text-muted-foreground">
-        {festival.id === "halloween" ? (
+            {festival.id === "halloween" && (
+        <div className="absolute right-0 top-16 text-muted-foreground">
           <CobwebCornerSvg />
-        ) : (
-          <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-20" fill="none">
-            <circle cx="110" cy="10" r="55" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 5" />
-            <circle cx="110" cy="10" r="34" stroke={festival.sparkleColors[0]} strokeWidth="1.5" />
-          </svg>
-        )}
-      </div>
-
+        </div>
+      )}
       <div className="hidden md:block absolute left-[14%] top-[56%] opacity-80">
         <SparkleGroup colors={festival.sparkleColors} />
       </div>
