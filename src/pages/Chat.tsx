@@ -21,7 +21,7 @@ import {
   LogOut,
   MessageSquare,
   Mic,
-  MicOff,
+  Square,
   MonitorSmartphone,
   Palette,
   PanelLeft,
@@ -1271,19 +1271,20 @@ const Chat = () => {
           </DropdownMenu>
 
           {/* Voice Input Mic Button — Charcoal (#2B2D30) + White icon on hover */}
+                   {/* Voice Input Mic Button — Charcoal + White on hover; steady Red clicker when active */}
           <button
             type="button"
             onClick={toggleVoiceInput}
             aria-label={listening ? "Stop voice input" : "Speak a question"}
-            title={listening ? "Stop listening" : "Speak to ask Hive"}
+            title={listening ? "Click to stop listening" : "Speak to ask Hive"}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               listening
-                ? "animate-pulse border-destructive bg-destructive/15 text-destructive hover:border-[#2B2D30] hover:bg-[#2B2D30] hover:text-white"
+                ? "border-red-600 bg-red-600 text-white shadow-sm hover:border-red-700 hover:bg-red-700"
                 : "border-border bg-background/60 text-muted-foreground hover:border-[#2B2D30] hover:bg-[#2B2D30] hover:text-white"
             )}
           >
-            {listening ? <MicOff size={17} /> : <Mic size={17} />}
+            {listening ? <Square size={13} className="fill-current" /> : <Mic size={17} />}
           </button>
 
           <button
