@@ -471,18 +471,19 @@ const ChatMessageCard = ({ turn, questionForTurn, userId, onUpdated }: ChatMessa
           </button>
 
           {/* Read Aloud Mic Sign — Charcoal (#2B2D30) + White icon on hover */}
+                    {/* Read Aloud Mic Sign — Charcoal + White on hover; steady Red clicker when speaking */}
           <button
             type="button"
             onClick={handleSpeakAloud}
-            title={speaking ? "Stop speaking" : "Speak answer aloud"}
+            title={speaking ? "Click to stop speaking" : "Speak answer aloud"}
             aria-label={speaking ? "Stop speaking" : "Speak answer aloud"}
-            className={`inline-flex items-center gap-1 rounded-full p-2 text-xs transition-colors duration-200 ${
+            className={`inline-flex items-center justify-center rounded-full p-2 text-xs transition-colors duration-200 ${
               speaking
-                ? "animate-pulse bg-[#2B2D30] text-white"
+                ? "bg-red-600 text-white shadow-sm hover:bg-red-700"
                 : "hover:bg-[#2B2D30] hover:text-white"
             }`}
           >
-            {speaking ? <Square size={14} /> : <Mic size={15} />}
+            {speaking ? <Square size={13} className="fill-current" /> : <Mic size={15} />}
           </button>
 
           <button
