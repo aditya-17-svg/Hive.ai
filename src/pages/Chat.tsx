@@ -80,7 +80,7 @@ import {
   FestivalSideFriend,
   detectActiveFestival,
 } from "@/components/hive/FestivalDecorations";
-import { askHive, ChatTurn } from "@/lib/hiveEngine";
+import { askHive, ChatTurn, CitedSource } from "@/lib/hiveEngine";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -156,6 +156,8 @@ interface ProjectItem {
   description: string;
   createdAt: string;
 }
+
+type ThreadMap = Record<string, ChatTurn[]>;
 
 /** Crisp Web Audio activation/deactivation tone for the microphone */
 function playMicChime(mode: "on" | "off") {
@@ -292,6 +294,24 @@ function loadUserProjects(key: string): ProjectItem[] {
 function saveUserProjects(key: string, projects: ProjectItem[]) {
   try {
     localStorage.setItem(key, JSON.stringify(projects));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadUserThreads(key: string): ThreadMap {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? (parsed as ThreadMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUserThreads(key: string, threads: ThreadMap) {
+  try {
+    localStorage.setItem(key, JSON.stringify(threads));
   } catch {
     // ignore storage quota errors
   }
@@ -438,8 +458,13 @@ const Chat = () => {
   const lastSpeechAtRef = useRef<number>(0);
   const shouldKeepListeningRef = useRef(false);
 
+  // Saved conversation threads & active thread state
+  const [chatThreads, setChatThreads] = useState<ThreadMap>({});
+  const [activeChatTitle, setActiveChatTitle] = useState<string | null>(null);
+  const activeChatTitleRef = useRef<string | null>(null);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isReplying, setIsReplying] = useState(false);
+  const [loadingChat, setLoadingChat] = useState(false);
   const [greetingBase, setGreetingBase] = useState(() =>
     pickGreeting(activeFestival, undefined, Boolean(festivalOverride))
   );
@@ -466,6 +491,19 @@ const Chat = () => {
   const query = params.get("q") ?? "";
 
   const planLabel = isAdmin ? "Pro plan" : "Free plan";
+
+  useEffect(() => {
+    activeChatTitleRef.current = activeChatTitle;
+  }, [activeChatTitle]);
+
+  // Helper to persist a conversation thread by title
+  const saveThread = (title: string, nextTurns: ChatTurn[]) => {
+    setChatThreads((prev) => {
+      const next = { ...prev, [title]: nextTurns };
+      saveUserThreads(`hive_threads_${storageScope}`, next);
+      return next;
+    });
+  };
 
   // Sync per-user preferences live
   useEffect(() => {
@@ -577,16 +615,21 @@ const Chat = () => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns, isReplying]);
 
+  // Load user's saved pinned items, recent chats, projects, and conversation threads
   useEffect(() => {
     if (!user?.id) {
       setPinned([]);
       setRecentChats([]);
       setProjects([]);
+      setChatThreads({});
+      setActiveChatTitle(null);
+      setTurns([]);
       return;
     }
     setPinned(loadUserList(`hive_pinned_${user.id}`));
     setRecentChats(loadUserList(`hive_recent_${user.id}`));
     setProjects(loadUserProjects(`hive_projects_${user.id}`));
+    setChatThreads(loadUserThreads(`hive_threads_${user.id}`));
   }, [user?.id]);
 
   useEffect(() => {
@@ -763,6 +806,19 @@ const Chat = () => {
       if (user?.id) saveUserList(`hive_recent_${storageScope}`, next);
       return next;
     });
+    if (!pinnedSet.has(item)) {
+      setChatThreads((prev) => {
+        if (!(item in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[item];
+        saveUserThreads(`hive_threads_${storageScope}`, copy);
+        return copy;
+      });
+    }
+    if (activeChatTitle === item) {
+      setActiveChatTitle(null);
+      setTurns([]);
+    }
   };
 
   const handleCreateProject = (e: FormEvent) => {
@@ -846,8 +902,10 @@ const Chat = () => {
     if (window.innerWidth < 1024) setMenuOpen(false);
   };
 
+  /** Start a fresh chat or prefill composer with a starter/project prompt */
   const fill = (text: string) => {
     if (!text) {
+      setActiveChatTitle(null);
       setTurns([]);
       setGreetingBase((prev) => pickGreeting(activeFestival, prev));
     }
@@ -855,6 +913,79 @@ const Chat = () => {
     setExpandedHex(null);
     closeOnPhone();
     if (searching || onAccount || onProjects) setView(null);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  /** Open an existing Pinned or Recent chat thread (loads local history or fetches from Supabase) */
+  const openChat = async (title: string) => {
+    setExpandedHex(null);
+    closeOnPhone();
+    if (searching || onAccount || onProjects) setView(null);
+    setMessage("");
+
+    // 1. Instant open from locally saved conversation threads
+    const savedLocal = chatThreads[title];
+    if (savedLocal && savedLocal.length > 0) {
+      setActiveChatTitle(title);
+      setTurns(savedLocal);
+      requestAnimationFrame(() => inputRef.current?.focus());
+      return;
+    }
+
+    // 2. Fallback for older chats stored in Supabase `hive_interactions`
+    if (user?.id) {
+      setLoadingChat(true);
+      setActiveChatTitle(title);
+      setTurns([]);
+      try {
+        const cleanPrefix = title.replace(/…$/, "").trim();
+        const { data } = await (supabase as any)
+          .from("hive_interactions")
+          .select("*")
+          .eq("user_id", user.id)
+          .ilike("question", `${cleanPrefix}%`)
+          .order("created_at", { ascending: true })
+          .limit(6);
+
+        if (Array.isArray(data) && data.length > 0) {
+          const reconstructed: ChatTurn[] = [];
+          for (const row of data) {
+            reconstructed.push({
+              id: `${row.id}-user`,
+              role: "user",
+              content: String(row.question || title),
+              createdAt: row.created_at || new Date().toISOString(),
+            });
+            reconstructed.push({
+              id: `${row.id}-assistant`,
+              interactionId: row.id,
+              role: "assistant",
+              content: String(row.corrected_answer || row.answer || ""),
+              sources: Array.isArray(row.sources) ? (row.sources as CitedSource[]) : [],
+              engineUsed: row.engine_used || undefined,
+              rating: row.rating === 1 || row.rating === -1 ? row.rating : null,
+              correctedAnswer: row.corrected_answer || undefined,
+              createdAt: row.created_at || new Date().toISOString(),
+            });
+          }
+          setTurns(reconstructed);
+          saveThread(title, reconstructed);
+          return;
+        }
+      } catch {
+        // non-fatal; fall through to ready state
+      } finally {
+        setLoadingChat(false);
+      }
+    }
+
+    // 3. If it's a pinned project or brand-new pinned topic with no messages yet
+    setActiveChatTitle(title);
+    setTurns([]);
+    const isProject = projects.some((p) => p.name === title);
+    if (isProject) {
+      setMessage(`[Project: ${title}] `);
+    }
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
@@ -866,19 +997,29 @@ const Chat = () => {
     const trimmed = message.trim();
     if (!trimmed || isReplying) return;
 
+    const targetTitle =
+      activeChatTitle || (trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed);
+
+    if (!activeChatTitle) {
+      setActiveChatTitle(targetTitle);
+      activeChatTitleRef.current = targetTitle;
+    }
+
     const userTurn: ChatTurn = {
       id: crypto.randomUUID(),
       role: "user",
       content: trimmed,
       createdAt: new Date().toISOString(),
     };
-    setTurns((prev) => [...prev, userTurn]);
+
+    const withUserTurn = [...turns, userTurn];
+    setTurns(withUserTurn);
+    saveThread(targetTitle, withUserTurn);
     setMessage("");
     setIsReplying(true);
 
-    const title = trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed;
     setRecentChats((prev) => {
-      const next = [title, ...prev.filter((item) => item !== title)].slice(0, 50);
+      const next = [targetTitle, ...prev.filter((item) => item !== targetTitle)].slice(0, 50);
       if (user?.id) saveUserList(`hive_recent_${user.id}`, next);
       return next;
     });
@@ -899,7 +1040,11 @@ const Chat = () => {
         engineUsed: res.engineUsed,
         createdAt: new Date().toISOString(),
       };
-      setTurns((prev) => [...prev, assistantTurn]);
+      const withAssistantTurn = [...withUserTurn, assistantTurn];
+      saveThread(targetTitle, withAssistantTurn);
+      if (activeChatTitleRef.current === targetTitle) {
+        setTurns(withAssistantTurn);
+      }
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Hive failed to answer.");
     } finally {
@@ -914,9 +1059,7 @@ const Chat = () => {
   const swarmAccent = "hsl(var(--accent))";
   const swarmAccentFg = "hsl(var(--accent-foreground))";
 
-  // Unified Common Background for BOTH Chat Page & Left Sidebar:
-  // Light Theme -> Desert Sand palette (default Pale Sand #E8D8C3)
-  // Dark Theme  -> Dark Grey palette (default Gunmetal #343A40)
+  // Unified Common Background for BOTH Chat Page & Left Sidebar
   const activeBgColor = isDark
     ? userPrefs.darkBgColor || DEFAULT_DARK_BG
     : userPrefs.lightBgColor || DEFAULT_LIGHT_BG;
@@ -1180,7 +1323,7 @@ const Chat = () => {
         />
       )}
 
-           <aside
+      <aside
         aria-label="Workspace"
         className={cn(
           "hex-menu z-40 flex h-full w-[calc(var(--hex)*1.75_+_30px)] shrink-0 flex-col border-r border-black/15 bg-background transition-[margin,transform] duration-300 dark:border-white/15",
@@ -1263,6 +1406,7 @@ const Chat = () => {
                 </defs>
                 <rect width="100%" height="100%" fill="url(#hive-sidebar-hex-grid)" />
               </svg>
+
               {/* Hex 1 — New chat / Search / Projects */}
               <HexCell
                 wrapperStyle={{ width: hexPx, height: hexH }}
@@ -1326,9 +1470,13 @@ const Chat = () => {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          fill(name);
+                          void openChat(name);
                         }}
-                        className={cn(sideItem, "py-1")}
+                        className={cn(
+                          sideItem,
+                          "py-1",
+                          activeChatTitle === name && "bg-white/20 opacity-100"
+                        )}
                       >
                         <Folder size={14} className="shrink-0" />
                         <span className="truncate">{name}</span>
@@ -1367,9 +1515,13 @@ const Chat = () => {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          fill(name);
+                          void openChat(name);
                         }}
-                        className={cn(sideItem, "py-1")}
+                        className={cn(
+                          sideItem,
+                          "py-1",
+                          activeChatTitle === name && "bg-white/20 opacity-100"
+                        )}
                       >
                         <MessageSquare size={14} className="shrink-0" />
                         <span className="truncate">{name}</span>
@@ -1559,7 +1711,7 @@ const Chat = () => {
             items={expandedHex === "pinned" ? pinned : recentChats}
             pinnedSet={pinnedSet}
             onClose={() => setExpandedHex(null)}
-            onSelectChat={(title) => fill(title)}
+            onSelectChat={(title) => void openChat(title)}
             onTogglePin={togglePin}
             onAddPinned={addPinnedItem}
             onDeleteRecent={deleteRecentChat}
@@ -1567,7 +1719,7 @@ const Chat = () => {
         </div>
       </aside>
 
-      {/* Main Chat Canvas — ALWAYS shares the exact same Light or Dark background color as the Sidebar */}
+      {/* Main Chat Canvas — shares the exact same Light or Dark background color as the Sidebar */}
       <main
         id="main-content"
         style={{
@@ -1578,7 +1730,7 @@ const Chat = () => {
       >
         {/* Page-Matched Top Header */}
         <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-current/10 bg-transparent px-4 text-current transition-colors duration-300 md:px-6">
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
             {!menuOpen && (
               <button
                 aria-label="Show menu"
@@ -1588,13 +1740,17 @@ const Chat = () => {
                 <PanelLeft size={18} />
               </button>
             )}
-            <span className="opacity-65">Workspace</span>
-            <span className="opacity-65">/</span>
-            <span className="font-semibold">
-              {searching ? "Search" : onProjects ? "Projects" : "New chat"}
+            <span className="shrink-0 opacity-65">Workspace</span>
+            <span className="shrink-0 opacity-65">/</span>
+            <span className="truncate font-semibold">
+              {searching
+                ? "Search"
+                : onProjects
+                  ? "Projects"
+                  : activeChatTitle || "New chat"}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={() => openSettingsTab("billing")}
@@ -1676,8 +1832,18 @@ const Chat = () => {
                   </p>
                 ) : (
                   [
-                    { title: "Projects", items: foundProjects, icon: Folder, open: fill },
-                    { title: "Chats", items: foundChats, icon: MessageSquare, open: fill },
+                    {
+                      title: "Projects",
+                      items: foundProjects,
+                      icon: Folder,
+                      open: (name: string) => void openChat(name),
+                    },
+                    {
+                      title: "Chats",
+                      items: foundChats,
+                      icon: MessageSquare,
+                      open: (name: string) => void openChat(name),
+                    },
                   ]
                     .filter((group) => group.items.length > 0)
                     .map(({ title, items, icon: Icon, open }) => (
@@ -1819,7 +1985,7 @@ const Chat = () => {
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => fill(`[Project: ${proj.name}] `)}
+                            onClick={() => void openChat(proj.name)}
                             className="gap-1.5"
                           >
                             <MessageSquare size={13} />
@@ -1833,7 +1999,7 @@ const Chat = () => {
               )}
             </div>
           </motion.section>
-        ) : turns.length === 0 ? (
+        ) : turns.length === 0 && !loadingChat ? (
           <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-10">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -1887,16 +2053,22 @@ const Chat = () => {
                     turn={turn}
                     questionForTurn={idx > 0 ? turns[idx - 1].content : ""}
                     userId={user?.id}
-                    onUpdated={(id, patch) =>
-                      setTurns((prev) =>
-                        prev.map((t) => (t.id === id ? { ...t, ...patch } : t))
-                      )
-                    }
+                    onUpdated={(id, patch) => {
+                      setTurns((prev) => {
+                        const updated = prev.map((t) =>
+                          t.id === id ? { ...t, ...patch } : t
+                        );
+                        if (activeChatTitle) saveThread(activeChatTitle, updated);
+                        return updated;
+                      });
+                    }}
                   />
                 ))}
 
-                {/* Antigravity-style loading animation before answer arrives */}
-                <AnimatePresence>{isReplying && <HiveThinkingLoader />}</AnimatePresence>
+                {/* Antigravity-style loading animation before answer or saved chat loads */}
+                <AnimatePresence>
+                  {(isReplying || loadingChat) && <HiveThinkingLoader />}
+                </AnimatePresence>
 
                 <div ref={bottomRef} />
               </div>
